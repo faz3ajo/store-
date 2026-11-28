@@ -621,7 +621,13 @@ window.FIREBASE_CONFIG = {
   window.__faz3aFB = { cfg: C, BASE: BASE, CK: CK, ok: ok, fetchRemote: fetchRemote };
   var started = false;
   function run() {
-    if (started) return; started = true;
+    if (started) return;
+    if (typeof window.__faz3aMain !== 'function') {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+      else setTimeout(run, 50);
+      return;
+    }
+    started = true;
     try { window.__faz3aMain(); } catch (e) { if (window.console) console.error(e); }
   }
   fetchRemote(3500).then(function (r) {
@@ -637,9 +643,149 @@ window.FIREBASE_CONFIG = {
 })();
 </script>
 <script>
+/* ===== محتوى الموقع القابل للتعديل: بيتخزن مع الكتالوج على Firebase ===== */
+(function () {
+  'use strict';
+  function $(x) { return document.querySelector(x); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var FIELDS = [];
+  function F(k, sel, label, grp, o) { var f = { k: k, sel: sel, label: label, grp: grp }; for (var x in (o || {})) f[x] = o[x]; FIELDS.push(f); }
+  var G1 = 'الصفحة الرئيسية', G2 = 'شريط المميزات', G3 = 'عناوين الأقسام', G4 = 'كيف أطلب', G5 = 'القائمة والتذييل';
+  F('brandSub', '.bn-brand small', 'السطر تحت اسم المتجر', G1);
+  F('h1a', '.h1a', 'العنوان: الجزء الأول', G1);
+  F('h1b', '.h1b', 'العنوان: الجزء الثاني', G1);
+  F('heroP', '.bn-tx p', 'الوصف تحت العنوان', G1, { area: true });
+  F('cta1', '.bn-tx .row .btn', 'الزر الأول', G1);
+  F('cta2', '.bn-tx .row .btn-ghost', 'الزر الثاني', G1);
+  F('badge', '.bn-badge', 'شارة الخصم (امسحها لإخفائها)', G1, { hide: true });
+  for (var i = 1; i <= 3; i++) {
+    F('tb' + i + 't', '.trust .tb:nth-child(' + i + ') b', 'مميزة ' + i + ': العنوان', G2);
+    F('tb' + i + 'd', '.trust .tb:nth-child(' + i + ') span', 'مميزة ' + i + ': الوصف', G2);
+    F('step' + i + 't', '.steps .step:nth-child(' + i + ') .stx b', 'الخطوة ' + i + ': العنوان', G4);
+    F('step' + i + 'd', '.steps .step:nth-child(' + i + ') .stx', 'الخطوة ' + i + ': الشرح', G4, { node: true, area: true });
+  }
+  F('catsH', '#cats h2', 'عنوان قسم المنتجات', G3);
+  F('catsP', '#cats > p', 'الوصف تحت عنوان المنتجات', G3);
+  F('qPh', '#q', 'النص داخل خانة البحث', G3, { attr: 'placeholder' });
+  F('revH', '#reviews h2', 'عنوان قسم الآراء', G3);
+  F('revP', '#reviews > p', 'الوصف تحت عنوان الآراء', G3);
+  F('howH', '#how h2', 'عنوان قسم كيف أطلب', G3);
+  F('faqH', '#faq h2', 'عنوان الأسئلة الشائعة', G3);
+  ['المنتجات', 'الآراء', 'كيف أطلب', 'الأسئلة الشائعة', 'التواصل'].forEach(function (t, n) { F('nav' + (n + 1), '.navs .nav-link:nth-child(' + (n + 1) + ')', 'القائمة: ' + t, G5); });
+  F('footCopy', '.footer .wrap > span:last-child', 'نص الحقوق بالتذييل', G5);
+  F('payLbl', '.paystrip > span:first-child', 'عنوان طرق الدفع', G5);
+
+  var CATKEYS = ['games', 'cards', 'subs', 'software'];
+  var CATP = [['t', 'اسم القسم'], ['d', 'الوصف تحت الاسم'], ['n', 'الملاحظة داخل القسم']];
+  var CATDEF = {
+    games: { t: 'ألعاب', d: 'PC · PS5 · PS4', n: 'اختار المنصة: PC أو PS5 أو PS4.' },
+    cards: { t: 'بطاقات وشحن', d: 'بطاقات PSN الأمريكية', n: 'اختار نوع البطاقة.' },
+    subs: { t: 'اشتراكات', d: 'PlayStation Plus', n: 'اختار نوع الاشتراك.' },
+    software: { t: 'برامج وأدوات', d: 'برامج بأسعار مخفّضة', n: 'برامج وأدوات بأسعار مخفّضة.' }
+  };
+  var ORIG = {}, CUR = {}, done = false;
+
+  function getV(f) {
+    var el = $(f.sel); if (!el) return undefined;
+    if (f.attr) return el.getAttribute(f.attr) || '';
+    if (f.node) { for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return n.nodeValue.trim(); return ''; }
+    return el.textContent.trim();
+  }
+  function setV(f, v) {
+    var el = $(f.sel); if (!el) return;
+    if (f.attr) { el.setAttribute(f.attr, v); return; }
+    if (f.node) { for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = v; return; } return; }
+    el.textContent = v;
+  }
+  function captureLists() {
+    var seen = {}, rv = [], icon = '';
+    document.querySelectorAll('#reviews .rvk figure.rvc').forEach(function (fg) {
+      var q = fg.querySelector('q'), b = fg.querySelector('figcaption b'), cap = fg.querySelector('figcaption div'), ic = fg.querySelector('figcaption i');
+      if (!q) return; var t = q.textContent.trim(); if (seen[t]) return; seen[t] = 1;
+      if (ic && !icon) icon = ic.innerHTML;
+      var nm = b ? b.textContent.trim() : '';
+      rv.push({ q: t, n: nm, t: cap ? cap.textContent.replace(nm, '').trim() : '' });
+    });
+    ORIG.reviews = rv; ORIG.revIcon = icon;
+    var fq = [];
+    document.querySelectorAll('#faq .faql .qa').forEach(function (d) {
+      var sm = d.querySelector('summary'), ps = [].map.call(d.querySelectorAll('p'), function (p) { return p.textContent.trim(); });
+      if (sm) fq.push({ q: sm.textContent.trim(), a: ps.join('\n') });
+    });
+    ORIG.faq = fq;
+  }
+  function revHtml(list) {
+    var g = []; while (list.length && g.length < 6) list.forEach(function (r) { g.push(r); });
+    var one = g.map(function (r) { return '<figure class="rvc"><div><div class="qm" aria-hidden="true">&ldquo;</div><q>' + esc(r.q) + '</q></div><figcaption class="rvf"><i>' + ORIG.revIcon + '</i><div><b>' + esc(r.n) + '</b>' + esc(r.t) + '</div></figcaption></figure>'; }).join('');
+    return one + '<span style="display:contents" aria-hidden="true">' + one + '</span>';
+  }
+  function lines(x) { return String(x || '').split(/\n+/).map(function (t) { return t.trim(); }).filter(Boolean); }
+  function faqHtml(list) {
+    return list.map(function (x) { return '<details class="qa"><summary>' + esc(x.q) + '</summary>' + lines(x.a).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>'; }).join('');
+  }
+  function hideSel(sel) { document.querySelectorAll(sel).forEach(function (e) { e.style.display = 'none'; }); }
+
+  function applySite(C) {
+    if (done) return; done = true;
+    FIELDS.forEach(function (f) { var v = getV(f); if (v !== undefined) ORIG[f.k] = v; });
+    captureLists();
+    var S = CUR = (C && C.site) || {}, T = S.txt || {}, E = S.en || {}, P = { 'إعلان': 'Announcement' };
+    function pair(a, e) { a = String(a == null ? '' : a).trim(); e = String(e == null ? '' : e).trim(); if (a && e) P[a] = e; }
+    FIELDS.forEach(function (f) {
+      var el = $(f.sel); if (!el) return;
+      var v = T[f.k], has = typeof v === 'string';
+      if (has && v.trim() !== '') { setV(f, v.trim()); pair(v, E[f.k]); }
+      else if (has && f.hide) { el.style.display = 'none'; }
+      else pair(ORIG[f.k], E[f.k]);
+    });
+    CATKEYS.forEach(function (k) { CATP.forEach(function (q) { var key = 'cat_' + k + '_' + q[0], v = T[key]; pair(typeof v === 'string' && v.trim() ? v : CATDEF[k][q[0]], E[key]); }); });
+    var H = S.hide || {};
+    if (Array.isArray(S.reviews)) {
+      var rk = $('#reviews .rvk'); if (rk) rk.innerHTML = revHtml(S.reviews);
+      S.reviews.forEach(function (r) { pair(r.q, r.qEn); pair(r.n, r.nEn); pair(r.t, r.tEn); });
+      if (!S.reviews.length) H = Object.assign({}, H, { reviews: true });
+    }
+    if (Array.isArray(S.faq)) {
+      var fl = $('#faq .faql'); if (fl) fl.innerHTML = faqHtml(S.faq);
+      S.faq.forEach(function (x) { pair(x.q, x.qEn); var ae = lines(x.aEn); lines(x.a).forEach(function (t, n) { if (ae[n]) pair(t, ae[n]); }); });
+      if (!S.faq.length) H = Object.assign({}, H, { faq: true });
+    }
+    if (H.trust) hideSel('.trust');
+    if (H.reviews) { hideSel('#reviews'); hideSel('a[href="#reviews"]'); }
+    if (H.how) { hideSel('#how'); hideSel('a[href="#how"]'); }
+    if (H.faq) { hideSel('#faq'); hideSel('a[href="#faq"]'); }
+    var g = C.games || {};
+    ['pc', 'ps5', 'ps4'].forEach(function (k) { (g[k] || []).forEach(function (x) { pair(x.sub, x.subEn); }); });
+    (C.software || []).forEach(function (x) { pair(x.sub, x.subEn); });
+    (C.plans || []).forEach(function (x) { pair(x.tag, x.tagEn); });
+    var a = S.announce;
+    if (a && a.on && String(a.text || '').trim()) {
+      var bar = document.createElement('div'); bar.className = 'annc'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'إعلان');
+      var tx = esc(String(a.text).trim()), lk = String(a.link || '').trim();
+      bar.innerHTML = /^(https?:\/\/|#)/i.test(lk) ? '<a href="' + esc(lk) + '"' + (lk.charAt(0) === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + tx + '</a>' : '<span>' + tx + '</span>';
+      var hd = $('.header'); if (hd && hd.parentNode) hd.parentNode.insertBefore(bar, hd);
+      pair(a.text, a.textEn);
+    }
+    var I = window.__faz3aI18n; if (I) { I.add(P); I.apply(); }
+  }
+  function applyCats(CATS) {
+    var T = (CUR && CUR.txt) || {};
+    CATKEYS.forEach(function (k) { CATP.forEach(function (q) { var v = T['cat_' + k + '_' + q[0]]; if (typeof v === 'string' && v.trim() && CATS[k]) CATS[k][q[0]] = v.trim(); }); });
+  }
+  var st = document.createElement('style');
+  st.textContent = ".annc{background:linear-gradient(180deg,#FF9033,var(--accent));color:var(--ink);text-align:center;font:700 14px/1.5 'Cairo',sans-serif;padding:max(9px,env(safe-area-inset-top,0px)) 16px 9px}.annc a{color:inherit;text-decoration:underline}"
+    + ".adgrp>summary{cursor:pointer;font-weight:800;font-size:16px;padding:4px 0;list-style:none}.adgrp[open]>summary{margin-bottom:10px}.adcc{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}.adpair{display:grid;gap:6px;margin-bottom:12px}"
+    + ".adf textarea{width:100%;min-height:76px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;font-size:16px;resize:vertical}";
+  document.head.appendChild(st);
+  window.__faz3aSite = { FIELDS: FIELDS, ORIG: ORIG, CATDEF: CATDEF, CATKEYS: CATKEYS, CATP: CATP, applySite: applySite, applyCats: applyCats,
+    tr: function (x) { var I = window.__faz3aI18n; return I && I.tr ? I.tr(x) : x; } };
+})();
+</script>
+<script>
 window.__faz3aMain = function () {
   'use strict';
   var C = window.CATALOG;
+  if (window.__faz3aSite) window.__faz3aSite.applySite(C);
   var IG = 'https://ig.me/m/' + C.instagram;
   var $ = function (s) { return document.querySelector(s); };
 
@@ -655,6 +801,7 @@ window.__faz3aMain = function () {
     subs: { t: 'اشتراكات', d: 'PlayStation Plus', n: 'اختار نوع الاشتراك.' },
     software: { t: 'برامج وأدوات', d: 'برامج بأسعار مخفّضة', n: 'برامج وأدوات بأسعار مخفّضة.' }
   };
+  if (window.__faz3aSite) window.__faz3aSite.applyCats(CATS);
   var state = { cat: null, sub: { games: null, cards: null, subs: null }, sel: null, note: '', sort: loadSort() };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1393,6 +1540,7 @@ window.__faz3aMain = function () {
   });
   applyTheme();
   apply();
+  window.__faz3aI18n = { add: function (m) { Object.assign(EN, m); }, apply: apply, tr: function (x) { return tr(x); } };
 })();
 </script>
 <script>
@@ -1400,7 +1548,7 @@ window.__faz3aMain = function () {
   'use strict';
   var D, tab = 'games', root, body, msgEl, saving = false;
   var PLAT = { pc: 'ألعاب PC', ps5: 'ألعاب PS5', ps4: 'ألعاب PS4' };
-  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['soft', 'البرامج']];
+  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['soft', 'البرامج'], ['site', 'الموقع']];
   function h(tag, a, kids) {
     var e = document.createElement(tag);
     for (var k in (a || {})) {
@@ -1456,6 +1604,7 @@ window.__faz3aMain = function () {
     return h('div', { class: 'adc' }, [
       h('div', { class: 'adrow' }, [th, field('الاسم', g.name, function (v) { g.name = v; })]),
       field('الوصف (اختياري)', g.sub, function (v) { g.sub = v; }),
+      field('الوصف بالإنجليزي (اختياري)', g.subEn, function (v) { if (v) g.subEn = v; else delete g.subEn; }),
       withTag ? field('النوع / المتجر (مثال: PC · Steam)', g.tag, function (v) { g.tag = v; }) : null,
       field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
       oldField(g),
@@ -1501,6 +1650,7 @@ window.__faz3aMain = function () {
     var out = [h('div', { class: 'adh', text: 'اشتراكات PlayStation Plus' }), h('p', { class: 'adsub', text: 'الأسعار بالدينار الأردني.' })];
     D.plans.forEach(function (p) {
       var kids = [h('div', { class: 'adh', text: p.title }), field('وصف قصير للباقة', p.tag, function (v) { p.tag = v; }),
+        field('وصف الباقة بالإنجليزي (اختياري)', p.tagEn, function (v) { if (v) p.tagEn = v; else delete p.tagEn; }),
         h('div', { class: 'adplan' }, [h('div'), h('div', { class: 'hd', text: 'PS5' }), h('div', { class: 'hd', text: 'PS4' })])];
       p.rows.forEach(function (r) {
         kids.push(h('div', { class: 'adplan' }, [h('div', { class: 'lb', text: r.label }), field('', r.ps5, function (v) { r.ps5 = v; }, true), field('', r.ps4, function (v) { r.ps4 = v; }, true)]));
@@ -1509,6 +1659,100 @@ window.__faz3aMain = function () {
     });
     return out;
   }
+
+  var SITE = window.__faz3aSite, openG = {};
+  openG['الصفحة الرئيسية'] = true;
+  function W() { return D.site = D.site || {}; }
+  function WT() { var x = W(); return x.txt = x.txt || {}; }
+  function WE() { var x = W(); return x.en = x.en || {}; }
+  function tf(label, val, cb, o) {
+    o = o || {};
+    var i = o.area ? h('textarea', { rows: '3' }) : h('input', { type: 'text', autocomplete: 'off' });
+    i.value = val == null ? '' : val; if (o.ph) i.placeholder = o.ph; if (o.ltr) i.setAttribute('dir', 'ltr');
+    i.addEventListener('input', function () { cb(i.value); });
+    return h('div', { class: 'adf' }, [h('label', { text: label }), i]);
+  }
+  function enSet(obj, key) { return function (v) { if (v) obj[key] = v; else delete obj[key]; }; }
+  function pairF(key, label, orig, o) {
+    o = o || {};
+    var T = (D.site && D.site.txt) || {}, E = (D.site && D.site.en) || {}, en0 = SITE.tr(orig);
+    return h('div', { class: 'adpair' }, [
+      tf(label, T[key] !== undefined ? T[key] : orig, function (v) { WT()[key] = v; }, { area: o.area }),
+      tf('English (اختياري)', E[key], function (v) { if (v) WE()[key] = v; else delete WE()[key]; }, { area: o.area, ltr: true, ph: en0 && en0 !== orig ? en0 : '' })
+    ]);
+  }
+  function det(title, kids) {
+    var d = h('details', { class: 'adc adgrp' }, [h('summary', { text: title })].concat(kids));
+    d.open = !!openG[title];
+    d.addEventListener('toggle', function () { openG[title] = d.open; });
+    return d;
+  }
+  function annGroup() {
+    var A = (D.site && D.site.announce) || {};
+    function WA() { var x = W(); return x.announce = x.announce || {}; }
+    var c = h('input', { type: 'checkbox' }); c.checked = !!A.on; c.addEventListener('change', function () { WA().on = c.checked; });
+    return det('شريط إعلان أول الصفحة', [
+      h('p', { class: 'adsub', text: 'شريط ملوّن فوق الصفحة، مناسب للعروض والخصومات.' }),
+      h('label', { class: 'adchk' }, [c, h('span', { text: 'إظهار الشريط' })]),
+      tf('نص الإعلان', A.text, function (v) { WA().text = v; }),
+      tf('رابط (اختياري، يبدأ بـ https://)', A.link, function (v) { WA().link = v; }, { ltr: true }),
+      tf('النص بالإنجليزي (اختياري)', A.textEn, function (v) { if (v) WA().textEn = v; else delete WA().textEn; }, { ltr: true })
+    ]);
+  }
+  function fieldGroups() {
+    var order = [], map = {};
+    SITE.FIELDS.forEach(function (f) { if (!map[f.grp]) { map[f.grp] = []; order.push(f.grp); } map[f.grp].push(f); });
+    return order.map(function (g) { return det(g, map[g].map(function (f) { return pairF(f.k, f.label, SITE.ORIG[f.k] == null ? '' : SITE.ORIG[f.k], { area: f.area }); })); });
+  }
+  function catGroup() {
+    var kids = [], names = { games: 'قسم الألعاب', cards: 'قسم البطاقات', subs: 'قسم الاشتراكات', software: 'قسم البرامج' };
+    SITE.CATKEYS.forEach(function (k) {
+      kids.push(h('div', { class: 'adh', text: names[k] }));
+      SITE.CATP.forEach(function (p) { kids.push(pairF('cat_' + k + '_' + p[0], p[1], SITE.CATDEF[k][p[0]])); });
+    });
+    return det('بطاقات الأقسام', kids);
+  }
+  function revGroup() {
+    var x = W(); if (!x.reviews) x.reviews = JSON.parse(JSON.stringify(SITE.ORIG.reviews || []));
+    var kids = [h('p', { class: 'adsub', text: 'لو حذفت كل الآراء بيختفي القسم.' })];
+    x.reviews.forEach(function (r, i) {
+      kids.push(h('div', { class: 'adcc' }, [
+        tf('الرأي', r.q, function (v) { r.q = v; }, { area: true }), tf('English', r.qEn, enSet(r, 'qEn'), { area: true, ltr: true }),
+        tf('الاسم', r.n, function (v) { r.n = v; }), tf('English', r.nEn, enSet(r, 'nEn'), { ltr: true }),
+        tf('السطر تحت الاسم', r.t, function (v) { r.t = v; }), tf('English', r.tEn, enSet(r, 'tEn'), { ltr: true }),
+        h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { x.reviews.splice(i, 1); render(); }) })])
+      ]));
+    });
+    kids.push(addBtn('+ إضافة رأي', function () { x.reviews.push({ q: '', n: 'عميل من انستغرام', t: 'من محادثة حقيقية' }); render(); }));
+    return det('آراء العملاء (' + x.reviews.length + ')', kids);
+  }
+  function faqGroup() {
+    var x = W(); if (!x.faq) x.faq = JSON.parse(JSON.stringify(SITE.ORIG.faq || []));
+    var kids = [h('p', { class: 'adsub', text: 'اكتب كل فقرة من الجواب بسطر لحاله.' })];
+    x.faq.forEach(function (q, i) {
+      kids.push(h('div', { class: 'adcc' }, [
+        tf('السؤال', q.q, function (v) { q.q = v; }), tf('English', q.qEn, enSet(q, 'qEn'), { ltr: true }),
+        tf('الجواب', q.a, function (v) { q.a = v; }, { area: true }), tf('English (فقرة بكل سطر)', q.aEn, enSet(q, 'aEn'), { area: true, ltr: true }),
+        h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { x.faq.splice(i, 1); render(); }) })])
+      ]));
+    });
+    kids.push(addBtn('+ إضافة سؤال', function () { x.faq.push({ q: '', a: '' }); render(); }));
+    return det('الأسئلة الشائعة (' + x.faq.length + ')', kids);
+  }
+  function miscGroup() {
+    function chk(key, label) {
+      var c = h('input', { type: 'checkbox' }); c.checked = !!(D.site && D.site.hide && D.site.hide[key]);
+      c.addEventListener('change', function () { var x = W(); x.hide = x.hide || {}; if (c.checked) x.hide[key] = true; else delete x.hide[key]; });
+      return h('label', { class: 'adchk' }, [c, h('span', { text: label })]);
+    }
+    return det('التواصل وإخفاء الأقسام', [
+      tf('حساب انستغرام (بدون @)', D.instagram, function (v) { D.instagram = v.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[\/?].*$/, ''); }, { ltr: true }),
+      chk('trust', 'إخفاء شريط المميزات'), chk('reviews', 'إخفاء قسم الآراء'), chk('how', 'إخفاء قسم كيف أطلب'), chk('faq', 'إخفاء الأسئلة الشائعة')
+    ]);
+  }
+  function siteTab() {
+    return [h('p', { class: 'adsub', text: 'عدّل أي نص بالصفحة. خانة English اختيارية: إذا فاضية بيضل النص عربي بالنسخة الإنجليزية.' }), annGroup()].concat(fieldGroups(), [catGroup(), revGroup(), faqGroup(), miscGroup()]);
+  }
   function msg(t, cls) {
     if (!msgEl) { msgEl = h('div', { class: 'admsg' }); document.body.appendChild(msgEl); }
     msgEl.className = 'admsg ' + (cls || ''); msgEl.textContent = t; msgEl.hidden = !t;
@@ -1516,7 +1760,7 @@ window.__faz3aMain = function () {
   function render() {
     var y = root.scrollTop;
     body.textContent = '';
-    (({ games: gamesTab, cards: cardsTab, plus: plusTab, soft: softTab })[tab]()).forEach(function (n) { body.appendChild(n); });
+    (({ games: gamesTab, cards: cardsTab, plus: plusTab, soft: softTab, site: siteTab })[tab]()).forEach(function (n) { body.appendChild(n); });
     Array.prototype.forEach.call(root.querySelectorAll('.adtab'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); });
     root.scrollTop = y;
   }
@@ -1533,6 +1777,14 @@ window.__faz3aMain = function () {
     for (var i = 0; i < D.software.length; i++) { var s = D.software[i]; if (!String(s.name).trim()) return bad('soft', 'في برنامج بدون اسم.'); if (s.price === '' || !(s.price >= 0)) return bad('soft', 'في برنامج بدون سعر صحيح: ' + s.name); }
     for (i = 0; i < D.gifts.length; i++) { var g = D.gifts[i]; if (!(g.v > 0) || g.price === '' || !(g.price >= 0)) return bad('cards', 'تأكد من الفئة والسعر بكل البطاقات.'); }
     for (i = 0; i < D.plans.length; i++) for (var j = 0; j < D.plans[i].rows.length; j++) { var r = D.plans[i].rows[j]; if (r.ps5 === '' || r.ps4 === '' || !(r.ps5 >= 0) || !(r.ps4 >= 0)) return bad('plus', 'تأكد من كل أسعار ' + D.plans[i].title + '.'); }
+    var SS = D.site || {};
+    if (SS.announce && SS.announce.on && !String(SS.announce.text || '').trim()) return bad('site', 'اكتب نص الإعلان أو أطفئ الشريط.');
+    if (SS.announce && String(SS.announce.link || '').trim() && !/^(https?:\/\/|#)/i.test(String(SS.announce.link).trim())) return bad('site', 'رابط الإعلان لازم يبدأ بـ https://');
+    var RV = SS.reviews || [];
+    for (i = 0; i < RV.length; i++) if (!String(RV[i].q).trim()) return bad('site', 'في رأي فاضي، اكتبه أو احذفه.');
+    var FQ = SS.faq || [];
+    for (i = 0; i < FQ.length; i++) if (!String(FQ[i].q).trim() || !String(FQ[i].a).trim()) return bad('site', 'في سؤال بدون جواب، اكمله أو احذفه.');
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(String(D.instagram || ''))) return bad('site', 'اسم حساب انستغرام غير صحيح (حروف إنجليزي وأرقام ونقطة وشرطة سفلية بس).');
     return true;
   }
 
