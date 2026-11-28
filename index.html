@@ -1894,7 +1894,7 @@ window.__faz3aMain = function () {
       root = h('div', { class: 'adm', role: 'dialog', 'aria-label': 'لوحة التعديل' }, [
         h('div', { class: 'adbar' }, [
           h('div', { class: 'in' }, [h('button', { type: 'button', class: 'adbtn', text: 'إغلاق', onclick: function () { if (dirty) { location.reload(); return; } root.hidden = true; document.body.style.overflow = ''; msg(''); } }), h('h2', { text: 'تعديل الأسعار والمنتجات' }), sv]),
-          h('div', { class: 'adtabs' }, TABS.map(function (t) { return h('button', { type: 'button', class: 'adtab', 'data-t': t[0], text: t[1], onclick: function () { tab = t[0]; render(); } }); }))
+          h('div', { class: 'adtabs' }, TABS.map(function (t) { return h('button', { type: 'button', class: 'adtab', 'data-t': t[0], text: t[1], onclick: function () { tab = t[0]; render(); } }); }).concat([h('button', { type: 'button', class: 'adtab', text: '✏️ تعديل الموقع مباشرة', onclick: function () { root.hidden = true; document.body.style.overflow = ''; if (window.__faz3aEnterEdit) window.__faz3aEnterEdit(); } })]))
         ]), body]);
       document.body.appendChild(root);
     }
@@ -1958,9 +1958,10 @@ async function save(){var A=window.__faz3aAdmin,FB=window.__faz3aFB;msg('جار�
   if(n>950000){msg('الحجم كبير ('+Math.round(n/1024)+'KB)، استخدم صور أقل أو أصغر');return}
   await A.push(d);msg('تم الحفظ ✓ جاري التحديث...');setTimeout(function(){location.href=location.pathname},1200)}
  catch(e){var s=e&&e.status;msg(e&&e.message==='cancel'?'انلغى تسجيل الدخول':(s===401||s===403)?'ما عندك صلاحية الحفظ، تأكد من الإيميل وقواعد Firestore':'ما انحفظ، جرّب كمان مرة')}}
-function enter(){var S=(window.CATALOG&&window.CATALOG.site&&window.CATALOG.site.ov)||{};OV={items:JSON.parse(JSON.stringify(S.items||{})),theme:JSON.parse(JSON.stringify(S.theme||{}))};ED=true;ui();apply();
+function enter(){if(ED)return;var S=(window.CATALOG&&window.CATALOG.site&&window.CATALOG.site.ov)||{};OV={items:JSON.parse(JSON.stringify(S.items||{})),theme:JSON.parse(JSON.stringify(S.theme||{}))};ED=true;ui();apply();
  document.addEventListener('click',function(e){if(e.target.closest('#fzbar,#fzsh'))return;e.preventDefault();e.stopPropagation();pick(e.target.closest('svg')||e.target)},true);
  document.addEventListener('submit',function(e){e.preventDefault()},true)}
+window.__faz3aEnterEdit=enter;
 function boot(){setTimeout(apply,1500);setTimeout(apply,4000);if(location.hash==='#edit'){setTimeout(function(){var A=window.__faz3aAdmin;if(!A)return;A.getToken().then(enter).catch(function(){})},1800)}}
 if(document.readyState==='complete')boot();else window.addEventListener('load',boot)})();
 </script>
