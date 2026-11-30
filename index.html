@@ -1806,10 +1806,17 @@ window.__faz3aMain = function () {
       r.onload = function () {
         var im = new Image();
         im.onload = function () {
-          var sx = 0, sy = 0, sw = im.width, sh = im.height, c = document.createElement('canvas');
-          if (ratio) { if (sw / sh > ratio) { sw = Math.round(sh * ratio); sx = Math.round((im.width - sw) / 2); } else { sh = Math.round(sw / ratio); sy = Math.round((im.height - sh) / 2); } }
-          var w = Math.min(ratio ? 900 : 700, sw), hh = Math.round(sh * w / sw);
-          c.width = w; c.height = hh; c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, w, hh);
+          var c = document.createElement('canvas'), x;
+          if (!ratio) { var w0 = Math.min(700, im.width), h0 = Math.round(im.height * w0 / im.width); c.width = w0; c.height = h0; c.getContext('2d').drawImage(im, 0, 0, w0, h0); }
+          else {
+            var W = 900, H = Math.round(W / ratio), ir = im.width / im.height; c.width = W; c.height = H; x = c.getContext('2d');
+            var t = document.createElement('canvas'), tw = 32, th = Math.round(32 / ratio), sx = 0, sy = 0, sw = im.width, sh = im.height;
+            if (ir > ratio) { sw = Math.round(sh * ratio); sx = Math.round((im.width - sw) / 2); } else { sh = Math.round(sw / ratio); sy = Math.round((im.height - sh) / 2); }
+            t.width = tw; t.height = th; t.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, tw, th);
+            x.imageSmoothingEnabled = true; x.drawImage(t, 0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, W, H);
+            var k = Math.min(W / im.width, H / im.height), dw = Math.round(im.width * k), dh = Math.round(im.height * k);
+            x.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+          }
           cb(c.toDataURL('image/jpeg', 0.78));
         };
         im.src = r.result;
@@ -1856,7 +1863,7 @@ window.__faz3aMain = function () {
       oldField(g),
       soldRow(g),
       h('div', { class: 'adacts' }, [
-        h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
+        h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }, 4 / 3); } }),
         g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; render(); } }) : null,
         h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { list.splice(i, 1); render(); }) })
       ])
