@@ -469,6 +469,13 @@ html.gmo{overflow:hidden}
 .adbtn.pr{background:linear-gradient(180deg,#FF9033,var(--accent));color:var(--ink);border-color:var(--accent)}
 .adbtn.dg{color:#ff7b7b;border-color:rgba(255,123,123,.4)}
 .adbtn:disabled{opacity:.5}
+.adgrip{flex:none;width:44px;height:54px;display:grid;place-items:center;font-size:24px;line-height:1;color:var(--mute);background:var(--panel);border:1px solid var(--line2);border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.adgrip:hover{color:var(--accent);border-color:var(--accent)}
+.adm.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.adm.dragging .adc.dgi>:not(:first-child){display:none}
+.adc.dgon{position:relative;z-index:5;border-color:var(--accent);box-shadow:0 16px 36px rgba(0,0,0,.55);transition:none!important;will-change:transform}
+.adc.dgb{box-shadow:0 -5px 0 var(--accent)}
+.adc.dga{box-shadow:0 5px 0 var(--accent)}
 .adacts{display:flex;flex-wrap:wrap;gap:8px}
 .adplan{display:grid;grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 .adplan .lb{font-weight:700;padding-bottom:12px}
@@ -1922,14 +1929,53 @@ window.__faz3aMain = function () {
     c.addEventListener('change', function () { if (c.checked) g.soldOut = true; else delete g.soldOut; });
     return h('label', { class: 'adchk' }, [c, h('span', { text: 'نفذت الكمية' })]);
   }
+  /* سحب وإفلات لترتيب الألعاب: امسك المقبض ☰ وحرّك (ماوس أو لمس) */
+  function startDrag(e, grip, card, list, i) {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    var pid = e.pointerId, y = e.clientY, target = i, raf = 0;
+    try { grip.setPointerCapture(pid); } catch (x) {}
+    root.classList.add('dragging'); card.classList.add('dgon');
+    var base = card.getBoundingClientRect(), c0 = base.top + base.height / 2, s0 = root.scrollTop;
+    function others() { return Array.prototype.filter.call(body.children, function (c) { return c._lst === list && c !== card; }); }
+    function place() {
+      card.style.transform = 'translateY(' + (y - c0 + (root.scrollTop - s0)) + 'px)';
+      var o = others(), n = 0;
+      o.forEach(function (c) { var r = c.getBoundingClientRect(); if (r.top + r.height / 2 < y) n++; c.classList.remove('dgb', 'dga'); });
+      target = n;
+      if (o.length) o[n < o.length ? n : o.length - 1].classList.add(n < o.length ? 'dgb' : 'dga');
+    }
+    function loop() {
+      var vh = window.innerHeight, top = 150, bot = 90, sp = 0;
+      if (y < top) sp = -Math.ceil((top - y) / 6); else if (y > vh - bot) sp = Math.ceil((y - (vh - bot)) / 6);
+      if (sp) root.scrollTop += Math.max(-24, Math.min(24, sp));
+      place(); raf = requestAnimationFrame(loop);
+    }
+    function mv(ev) { if (ev.pointerId === pid) y = ev.clientY; }
+    function end(ev) {
+      if (ev.pointerId !== pid) return;
+      cancelAnimationFrame(raf);
+      grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+      try { grip.releasePointerCapture(pid); } catch (x) {}
+      root.classList.remove('dragging');
+      var moved = ev.type === 'pointerup' && target !== i;
+      if (moved) { var it = list.splice(i, 1)[0]; list.splice(target, 0, it); }
+      render();
+      if (moved) { var nc = Array.prototype.filter.call(body.children, function (c) { return c._lst === list; })[target]; if (nc && nc.scrollIntoView) nc.scrollIntoView({ block: 'center' }); }
+    }
+    grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    loop();
+  }
   var badObj = null, badKind = '', badEl = null;
   function itemCard(list, i, withTag, withDet) {
     if (withDet == null) withDet = withTag;
     var g = list[i], th = g.img ? h('img', { class: 'adthumb', alt: '' }) : h('div', { class: 'adthumb', text: 'بدون صورة' });
+    var grip = h('div', { class: 'adgrip', text: '☰', title: 'امسك واسحب لتغيير مكانها', 'aria-label': 'امسك واسحب لتغيير الترتيب' });
+    grip.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     if (g.img) th.src = g.img;
     dz(th, function (d) { g.img = d; render(); });
     var card = dz(h('div', { class: 'adc' }, [
-      h('div', { class: 'adrow' }, [th, field('الاسم', g.name, function (v) { g.name = v; })]),
+      h('div', { class: 'adrow' }, [grip, th, field('الاسم', g.name, function (v) { g.name = v; })]),
       field('الوصف (اختياري)', g.sub, function (v) { g.sub = v; }),
       field('الوصف بالإنجليزي (اختياري)', g.subEn, function (v) { if (v) g.subEn = v; else delete g.subEn; }),
       withDet ? dz(h('div', { class: 'adrow' }, [
@@ -1948,11 +1994,11 @@ window.__faz3aMain = function () {
       h('div', { class: 'adacts' }, [
         h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
         g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; render(); } }) : null,
-        h('button', { type: 'button', class: 'adbtn', text: '▲ فوق', onclick: function () { if (i > 0) { var t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; render(); } } }),
-        h('button', { type: 'button', class: 'adbtn', text: '▼ تحت', onclick: function () { if (i < list.length - 1) { var t = list[i + 1]; list[i + 1] = list[i]; list[i] = t; render(); } } }),
         h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { list.splice(i, 1); render(); }) })
       ])
     ]), function (d) { g.img = d; render(); });
+    card.classList.add('dgi'); card._lst = list;
+    grip.addEventListener('pointerdown', function (e) { startDrag(e, grip, card, list, i); });
     if (g === badObj) {
       card.style.outline = '2px solid #ff7b7b';
       var ins = card.querySelectorAll('input');
@@ -2144,29 +2190,20 @@ window.__faz3aMain = function () {
     Array.prototype.forEach.call(root.querySelectorAll('.adtab'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); });
     root.scrollTop = y;
   }
+  var droppedN = 0;
   function validate() {
-    badObj = null; badEl = null;
-    var bad = function (t, m, o, k) {
-      tab = t; badObj = o || null; badKind = k || ''; render(); msg(m, 'err');
-      if (badEl && badEl.scrollIntoView) badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      return false;
-    };
-    var noP = function (v) { return v === '' || v == null || !(v >= 0); };
-    var ks = ['pc', 'ps5', 'ps4'], names = { pc: 'PC', ps5: 'PS5', ps4: 'PS4' };
-    for (var q = 0; q < ks.length; q++) {
-      var L = D.games[ks[q]] || [];
-      for (var z = 0; z < L.length; z++) {
-        if (!String(L[z].name || '').trim()) return bad('games', 'لازم تكتب اسم اللعبة (قسم ' + names[ks[q]] + ' رقم ' + (z + 1) + '). الكرت المحدد بالأحمر.', L[z], 'name');
-        if (noP(L[z].price)) return bad('games', 'لازم تكتب سعر اللعبة: ' + L[z].name, L[z], 'price');
+    /* ما في منع للحفظ: الخانات الفاضية بتتعبّى تلقائياً (السعر 0) والكروت بدون اسم بتنشال */
+    badObj = null; badEl = null; droppedN = 0;
+    var n0 = function (v) { v = +v; return isFinite(v) && v >= 0 ? v : 0; };
+    function clean(L) {
+      for (var z = L.length - 1; z >= 0; z--) {
+        if (!String(L[z].name || '').trim()) { L.splice(z, 1); droppedN++; } else L[z].price = n0(L[z].price);
       }
     }
-    for (var i = 0; i < D.software.length; i++) {
-      var s = D.software[i];
-      if (!String(s.name || '').trim()) return bad('soft', 'لازم تكتب اسم البرنامج (رقم ' + (i + 1) + '). الكرت المحدد بالأحمر.', s, 'name');
-      if (noP(s.price)) return bad('soft', 'لازم تكتب سعر البرنامج: ' + s.name, s, 'price');
-    }
-    for (i = 0; i < D.gifts.length; i++) if (noP(D.gifts[i].price)) return bad('cards', 'لازم تكتب سعر البطاقة رقم ' + (i + 1) + '.');
-    for (i = 0; i < D.plans.length; i++) for (var j = 0; j < D.plans[i].rows.length; j++) { var r = D.plans[i].rows[j]; if (noP(r.ps5) || noP(r.ps4)) return bad('plus', 'لازم تكتب كل أسعار ' + D.plans[i].title + '.'); }
+    ['pc', 'ps5', 'ps4'].forEach(function (k) { clean(D.games[k] = D.games[k] || []); });
+    clean(D.software = D.software || []);
+    D.gifts.forEach(function (g) { g.price = n0(g.price); g.v = n0(g.v); });
+    D.plans.forEach(function (p) { p.rows.forEach(function (r) { r.ps5 = n0(r.ps5); r.ps4 = n0(r.ps4); }); });
     return true;
   }
 
@@ -2311,7 +2348,7 @@ window.__faz3aMain = function () {
       await push(D);
       window.CATALOG = JSON.parse(JSON.stringify(D)); dirty = true;
       try { localStorage.setItem(FB.CK, JSON.stringify(D)); } catch (e) {}
-      msg('تم الحفظ ✓ الأسعار بتظهر للزباين خلال ثواني. اضغط إغلاق لتحديث الصفحة.', 'ok');
+      render(); msg('تم الحفظ ✓ الأسعار بتظهر للزباين خلال ثواني. اضغط إغلاق لتحديث الصفحة.' + (droppedN ? ' (انشال ' + droppedN + ' كرت بدون اسم)' : ''), 'ok');
     } catch (e) {
       var s = e && e.status;
       msg(e && e.message === 'cancel' ? 'انلغى تسجيل الدخول.' :
