@@ -1798,7 +1798,7 @@ window.__faz3aMain = function () {
     t.addEventListener('input', function () { cb(t.value); });
     return h('div', { class: 'adf' }, [h('label', { text: label }), t]);
   }
-  function pickImg(cb) {
+  function pickImg(cb, ratio) {
     var f = h('input', { type: 'file', accept: 'image/*' });
     f.onchange = function () {
       var file = f.files && f.files[0]; if (!file) return;
@@ -1806,8 +1806,10 @@ window.__faz3aMain = function () {
       r.onload = function () {
         var im = new Image();
         im.onload = function () {
-          var w = Math.min(700, im.width), hh = Math.round(im.height * w / im.width), c = document.createElement('canvas');
-          c.width = w; c.height = hh; c.getContext('2d').drawImage(im, 0, 0, w, hh);
+          var sx = 0, sy = 0, sw = im.width, sh = im.height, c = document.createElement('canvas');
+          if (ratio) { if (sw / sh > ratio) { sw = Math.round(sh * ratio); sx = Math.round((im.width - sw) / 2); } else { sh = Math.round(sw / ratio); sy = Math.round((im.height - sh) / 2); } }
+          var w = Math.min(ratio ? 900 : 700, sw), hh = Math.round(sh * w / sw);
+          c.width = w; c.height = hh; c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, w, hh);
           cb(c.toDataURL('image/jpeg', 0.78));
         };
         im.src = r.result;
@@ -1843,7 +1845,7 @@ window.__faz3aMain = function () {
       withDet ? h('div', { class: 'adrow' }, [
         g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'نفس الصورة' }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس على المنتج)' }), h('div', { class: 'adacts' }, [
-          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير صورة التفاصيل' : 'إضافة صورة التفاصيل', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
+          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير صورة التفاصيل' : 'إضافة صورة التفاصيل', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }, 4 / 3); } }),
           g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
       ]) : null,
@@ -1882,7 +1884,7 @@ window.__faz3aMain = function () {
       h('div', { class: 'adrow' }, [
         g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'بدون صورة' }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس)' }), h('div', { class: 'adacts' }, [
-          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
+          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }, 4 / 3); } }),
           g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
       ]),
