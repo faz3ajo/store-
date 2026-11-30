@@ -464,7 +464,7 @@ html.gmo{overflow:hidden}
 .adf input:focus,.adf select:focus{outline:none;border-color:var(--accent)}
 .adh{font:800 17px/1.4 'Cairo',sans-serif}
 .adsub{color:var(--mute);font-size:14px;margin:-6px 0 0}
-.adthumb.dz{outline:2px dashed var(--accent);outline-offset:2px}.adthumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--panel);flex:none;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:11px}
+.adc.dz,.adrow.dz{outline:2px dashed var(--accent);outline-offset:2px}.adthumb.dz{outline:2px dashed var(--accent);outline-offset:2px}.adthumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--panel);flex:none;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:11px}
 .adbtn{min-height:42px;padding:6px 16px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--text);font:700 14px 'Cairo',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .adbtn.pr{background:linear-gradient(180deg,#FF9033,var(--accent));color:var(--ink);border-color:var(--accent)}
 .adbtn.dg{color:#ff7b7b;border-color:rgba(255,123,123,.4)}
@@ -1846,6 +1846,9 @@ window.__faz3aMain = function () {
     var u = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n')[0].trim();
     return /^(https?:|data:image)/i.test(u) ? u : '';
   }
+  ['dragover', 'drop'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (document.querySelector('.adc')) e.preventDefault(); });
+  });
   function dz(el, cb) {
     el.title = 'اسحب صورة من أي موقع وأفلتها هون';
     el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('dz'); });
@@ -1887,17 +1890,17 @@ window.__faz3aMain = function () {
     var g = list[i], th = g.img ? h('img', { class: 'adthumb', alt: '' }) : h('div', { class: 'adthumb', text: 'بدون صورة' });
     if (g.img) th.src = g.img;
     dz(th, function (d) { g.img = d; render(); });
-    return h('div', { class: 'adc' }, [
+    return dz(h('div', { class: 'adc' }, [
       h('div', { class: 'adrow' }, [th, field('الاسم', g.name, function (v) { g.name = v; })]),
       field('الوصف (اختياري)', g.sub, function (v) { g.sub = v; }),
       field('الوصف بالإنجليزي (اختياري)', g.subEn, function (v) { if (v) g.subEn = v; else delete g.subEn; }),
-      withDet ? h('div', { class: 'adrow' }, [
+      withDet ? dz(h('div', { class: 'adrow' }, [
         dz(g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'نفس الصورة' }), function (d) { g.img2 = d; render(); }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس على المنتج)' }), h('div', { class: 'adacts' }, [
           h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير صورة التفاصيل' : 'إضافة صورة التفاصيل', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
           g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
-      ]) : null,
+      ]), function (d) { g.img2 = d; render(); }) : null,
       withDet ? areaField('تفاصيل المنتج (بتظهر لما الزبون يكبس عليه)', g.desc, function (v) { if (v) g.desc = v; else delete g.desc; }) : null,
       withDet ? areaField('التفاصيل بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; }) : null,
       withTag ? field('النوع / المتجر (مثال: PC · Steam)', g.tag, function (v) { g.tag = v; }) : null,
@@ -1909,7 +1912,7 @@ window.__faz3aMain = function () {
         g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; render(); } }) : null,
         h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { list.splice(i, 1); render(); }) })
       ])
-    ]);
+    ]), function (d) { g.img = d; render(); });
   }
   function addBtn(text, fn) { return h('button', { type: 'button', class: 'adbtn pr', text: text, onclick: fn }); }
   function gamesTab() {
@@ -1930,13 +1933,13 @@ window.__faz3aMain = function () {
   }
   function detKids(g) {
     return [
-      h('div', { class: 'adrow' }, [
+      dz(h('div', { class: 'adrow' }, [
         dz(g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'بدون صورة' }), function (d) { g.img2 = d; render(); }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس)' }), h('div', { class: 'adacts' }, [
           h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
           g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
-      ]),
+      ]), function (d) { g.img2 = d; render(); }),
       areaField('الوصف (بيظهر لما الزبون يكبس)', g.desc, function (v) { if (v) g.desc = v; else delete g.desc; }),
       areaField('الوصف بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; })
     ];
@@ -1944,12 +1947,12 @@ window.__faz3aMain = function () {
   function cardsTab() {
     var out = [h('div', { class: 'adh', text: 'بطاقات PSN الأمريكية' }), h('p', { class: 'adsub', text: 'الفئة بالدولار والسعر بالدينار.' })];
     D.gifts.forEach(function (g, i) {
-      out.push(h('div', { class: 'adc' }, [
+      out.push(dz(h('div', { class: 'adc' }, [
         h('div', { class: 'adrow' }, [field('الفئة ($)', g.v, function (v) { g.v = v; }, true), field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
           h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { D.gifts.splice(i, 1); render(); }) })]),
         oldField(g),
         soldRow(g)
-      ].concat(detKids(g))));
+      ].concat(detKids(g))), function (d) { g.img2 = d; render(); }));
     });
     out.push(addBtn('+ إضافة فئة', function () { D.gifts.push({ v: 0, price: 0 }); render(); }));
     return out;
@@ -1964,7 +1967,7 @@ window.__faz3aMain = function () {
         kids.push(h('div', { class: 'adplan' }, [h('div', { class: 'lb', text: r.label }), field('', r.ps5, function (v) { r.ps5 = v; }, true), field('', r.ps4, function (v) { r.ps4 = v; }, true)]));
       });
       detKids(p).forEach(function (k) { kids.push(k); });
-      out.push(h('div', { class: 'adc' }, kids));
+      out.push(dz(h('div', { class: 'adc' }, kids), function (d) { p.img2 = d; render(); }));
     });
     return out;
   }
