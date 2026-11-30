@@ -1807,17 +1807,17 @@ window.__faz3aMain = function () {
         var im = new Image();
         im.onload = function () {
           var c = document.createElement('canvas'), x;
-          if (!ratio) { var w0 = Math.min(1000, im.width), h0 = Math.round(im.height * w0 / im.width); c.width = w0; c.height = h0; c.getContext('2d').drawImage(im, 0, 0, w0, h0); }
+          if (!ratio) { var w0 = Math.min(1600, im.width), h0 = Math.round(im.height * w0 / im.width); c.width = w0; c.height = h0; var x0 = c.getContext('2d'); x0.imageSmoothingQuality = 'high'; x0.drawImage(im, 0, 0, w0, h0); }
           else {
-            var W = 900, H = Math.round(W / ratio), ir = im.width / im.height; c.width = W; c.height = H; x = c.getContext('2d');
+            var W = 1600, H = Math.round(W / ratio), ir = im.width / im.height; c.width = W; c.height = H; x = c.getContext('2d');
             var t = document.createElement('canvas'), tw = 32, th = Math.round(32 / ratio), sx = 0, sy = 0, sw = im.width, sh = im.height;
             if (ir > ratio) { sw = Math.round(sh * ratio); sx = Math.round((im.width - sw) / 2); } else { sh = Math.round(sw / ratio); sy = Math.round((im.height - sh) / 2); }
             t.width = tw; t.height = th; t.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, tw, th);
-            x.imageSmoothingEnabled = true; x.drawImage(t, 0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, W, H);
+            x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, W, H);
             var k = Math.min(W / im.width, H / im.height), dw = Math.round(im.width * k), dh = Math.round(im.height * k);
-            x.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+            x.imageSmoothingQuality = 'high'; x.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
           }
-          cb(c.toDataURL('image/jpeg', 0.86));
+          cb(c.toDataURL('image/jpeg', 0.92));
         };
         im.src = r.result;
       };
@@ -1831,9 +1831,9 @@ window.__faz3aMain = function () {
     document.body.appendChild(n); setTimeout(function () { n.remove(); }, 3200);
   }
   function dzShrink(im, cb) {
-    var w0 = Math.min(1280, im.naturalWidth || im.width), h0 = Math.round((im.naturalHeight || im.height) * w0 / (im.naturalWidth || im.width));
-    var c = document.createElement('canvas'); c.width = w0; c.height = h0; c.getContext('2d').drawImage(im, 0, 0, w0, h0);
-    cb(c.toDataURL('image/jpeg', 0.88));
+    var w0 = Math.min(1600, im.naturalWidth || im.width), h0 = Math.round((im.naturalHeight || im.height) * w0 / (im.naturalWidth || im.width));
+    var c = document.createElement('canvas'); c.width = w0; c.height = h0; var x1 = c.getContext('2d'); x1.imageSmoothingQuality = 'high'; x1.drawImage(im, 0, 0, w0, h0);
+    cb(c.toDataURL('image/jpeg', 0.92));
   }
   function dzFromSrc(src, cb, hot) {
     var im = new Image(); im.crossOrigin = 'anonymous';
@@ -2324,7 +2324,7 @@ function rl(ops,th){try{sessionStorage.setItem('fzedit',JSON.stringify({ops:ops,
 function css(){var s=document.createElement('style');s.textContent='#fzbar,#fzsh{position:fixed;left:0;right:0;z-index:99999;background:#1B1D20;color:#F5F3F0;font:15px/1.5 Tajawal,sans-serif;direction:rtl;border-top:1px solid #34383E;padding:10px 12px}#fzbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center}#fzsh{bottom:92px;max-height:42vh;overflow:auto;border-radius:14px 14px 0 0;display:none}.fzb{background:#F8801C;color:#0B0D10;border:0;border-radius:10px;padding:8px 12px;margin:3px 2px;font:700 14px Tajawal,sans-serif}.fzb.g{background:#2a2d32;color:#F5F3F0}#fzsh input[type=text],#fzsh textarea,#fzsh select{width:100%;padding:9px;border-radius:9px;border:1px solid #34383E;background:#141517;color:#F5F3F0;font:16px Tajawal,sans-serif;margin:6px 0}#fzsh label{display:block;margin-top:8px;color:#9EA2A9;font-size:13px}#fzsh input,#fzsh textarea,#fzsh select{font-size:16px}.fzc{display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0}';document.head.appendChild(s)}
 function ui(){css();bar=document.createElement('div');bar.id='fzbar';bar.innerHTML='<button class="fzb" id="fzs">حفظ ونشر</button><button class="fzb g" id="fzun">↩️ تراجع</button><button class="fzb g" id="fzpn">⚙️ اللوحة</button><button class="fzb g" id="fzt">🎨 الألوان</button><button class="fzb g" id="fzx">خروج</button><span id="fzm" style="flex-basis:100%;font-size:13px;color:#FFB066">✏️ اضغط على أي عنصر بالموقع لتعديله</span>';sh=document.createElement('div');sh.id='fzsh';document.body.appendChild(sh);document.body.appendChild(bar);
  $('#fzs').onclick=save;$('#fzx').onclick=function(){try{sessionStorage.removeItem('fzedit')}catch(e){}location.href=location.pathname};$('#fzt').onclick=colors;$('#fzun').onclick=function(){var f=U.pop();if(!f){msg('ما في شي للتراجع (بس تعديلات هالجلسة)');return}f();if(sel){sel.style.outline='';sel=null}sh.style.display='none';msg('تم التراجع ✓')};$('#fzpn').onclick=function(){if(sel)pick(sel);else msg('اضغط على عنصر أول')}}
-function compress(fl,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var png=/png|svg/.test(fl.type),m=png?500:900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL(png?'image/png':'image/jpeg',.72))};im.src=r.result};r.readAsDataURL(fl)}
+function compress(fl,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var png=/png|svg/.test(fl.type),m=png?1200:1600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL(png?'image/png':'image/jpeg',.9))};im.src=r.result};r.readAsDataURL(fl)}
 function colors(){var cs=getComputedStyle(document.documentElement),L=[['accent','الأساسي'],['accent2','الأساسي الفاتح'],['bg','الخلفية'],['text','النص'],['panel','البطاقات'],['panel2','بطاقات ثانية'],['line','الخطوط'],['mute','نص خافت']],h='<b>ألوان الموقع</b><br>';
  L.forEach(function(x){var v=(TH[x[0]]||cs.getPropertyValue('--'+x[0])||'').trim();if(!/^#[0-9a-f]{6}$/i.test(v))v='#000000';h+='<span class="fzc"><input type="color" data-k="'+x[0]+'" value="'+v+'">'+x[1]+'</span>'});
  h+='<label>الخط العام</label><select id="fzfo"><option value="">الأصلي</option><option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option></select>';
