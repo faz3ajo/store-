@@ -716,6 +716,23 @@ window.CATALOG = {"instagram":"faz3a_storejo","games":{"pc":[{"name":"EA SPORTS 
    تحميل الأسعار من Firebase (Firestore) عبر REST بدون مكتبات.
    إذا فشل التحميل بيستخدم آخر نسخة محفوظة بالجهاز، وإذا ما في بيستخدم الكتالوج المدمج فوق.
    ========================================================== */
+/* ضغط ذكي: أعلى جودة ممكنة (WebP إذا مدعوم) ضمن ميزانية حجم لكل صورة لأن الكتالوج كله بوثيقة Firestore حدها 1MB */
+window.__fzEnc = function (src, budget) {
+  budget = budget || 600000;
+  var web = false; try { web = document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0; } catch (e) {}
+  var mime = web ? 'image/webp' : 'image/jpeg', best = null, sc = 1, qs = [0.95, 0.9, 0.84, 0.78];
+  for (var i = 0; i < 9; i++) {
+    var w = Math.max(1, Math.round(src.width * sc)), h = Math.max(1, Math.round(src.height * sc)), c = src;
+    if (sc < 1) { c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); }
+    for (var j = 0; j < qs.length; j++) {
+      var d = c.toDataURL(mime, qs[j]);
+      if (!best || d.length < best.length) best = d;
+      if (d.length <= budget) return d;
+    }
+    sc *= 0.85;
+  }
+  return best;
+};
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDWEdTu7hbjAhx-TjokDgOuiP4mKVVP2RY",
   authDomain: "faz3astore-564ee.firebaseapp.com",
@@ -1817,7 +1834,7 @@ window.__faz3aMain = function () {
             var k = Math.min(W / im.width, H / im.height), dw = Math.round(im.width * k), dh = Math.round(im.height * k);
             x.imageSmoothingQuality = 'high'; x.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
           }
-          cb(c.toDataURL('image/jpeg', 0.92));
+          cb(window.__fzEnc(c));
         };
         im.src = r.result;
       };
@@ -1833,7 +1850,7 @@ window.__faz3aMain = function () {
   function dzShrink(im, cb) {
     var w0 = Math.min(1600, im.naturalWidth || im.width), h0 = Math.round((im.naturalHeight || im.height) * w0 / (im.naturalWidth || im.width));
     var c = document.createElement('canvas'); c.width = w0; c.height = h0; var x1 = c.getContext('2d'); x1.imageSmoothingQuality = 'high'; x1.drawImage(im, 0, 0, w0, h0);
-    cb(c.toDataURL('image/jpeg', 0.92));
+    cb(window.__fzEnc(c));
   }
   function dzFromSrc(src, cb, hot) {
     var im = new Image(); im.crossOrigin = 'anonymous';
@@ -2226,12 +2243,71 @@ window.__faz3aMain = function () {
     if (!r.ok) { var e = new Error('http'); e.status = r.status; throw e; }
   }
   window.__faz3aAdmin = { getToken: getToken, push: push };
+  window.__faz3aUploadImgs = function (d) { return uploadImages(d); };
+  /* إذا الكتالوج أكبر من حد Firestore (1MB) بيصغّر الصور تلقائياً لحد ما يدخل */
+  function loadImg(u) { return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = u; }); }
+  async function shrinkCatalog(d) {
+    var LIMIT = 800000, total = JSON.stringify(d).length;
+    if (total <= LIMIT) return;
+    var refs = [];
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      Object.keys(o).forEach(function (k) {
+        var v = o[k];
+        if (typeof v === 'string' && /^data:image\//.test(v)) refs.push([o, k]);
+        else if (v && typeof v === 'object') walk(v);
+      });
+    })(d);
+    if (!refs.length) return;
+    var imgBytes = 0; refs.forEach(function (r) { imgBytes += r[0][r[1]].length; });
+    var per = Math.max(15000, Math.floor((LIMIT - (total - imgBytes)) / refs.length));
+    var cache = {};
+    for (var i = 0; i < refs.length; i++) {
+      var o = refs[i][0], k = refs[i][1], u = o[k];
+      if (u.length <= per) continue;
+      if (cache[u]) { o[k] = cache[u]; continue; }
+      try {
+        var im = await loadImg(u), c = document.createElement('canvas');
+        c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+        c.getContext('2d').drawImage(im, 0, 0);
+        cache[u] = o[k] = window.__fzEnc(c, per);
+      } catch (e) {}
+    }
+  }
+  /* رفع الصور لـ Cloudinary (unsigned) واستبدالها بروابط بالكتالوج (بدون حد لعدد الصور) */
+  var CLD = { name: 'agj7saxu', preset: 'ml_default' };
+  async function uploadImages(d) {
+    var refs = [];
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      Object.keys(o).forEach(function (k) {
+        var v = o[k];
+        if (typeof v === 'string' && /^data:image\//.test(v)) refs.push([o, k]);
+        else if (v && typeof v === 'object') walk(v);
+      });
+    })(d);
+    var cache = {}, n = 0;
+    for (var i = 0; i < refs.length; i++) {
+      var o = refs[i][0], k = refs[i][1], u = o[k];
+      if (cache[u]) { o[k] = cache[u]; continue; }
+      msg('جاري رفع الصور ' + (i + 1) + ' / ' + refs.length + '...', '');
+      var fd = new FormData(); fd.append('file', u); fd.append('upload_preset', CLD.preset); fd.append('folder', 'products');
+      var resp = await fetch('https://api.cloudinary.com/v1_1/' + CLD.name + '/image/upload', { method: 'POST', body: fd });
+      if (!resp.ok) { var e = new Error('storage'); e.status = resp.status; e.storage = true; throw e; }
+      var j = await resp.json();
+      if (!j.secure_url) { var e2 = new Error('storage'); e2.storage = true; throw e2; }
+      cache[u] = o[k] = j.secure_url; n++;
+    }
+    return n;
+  }
   async function save(btn) {
     if (saving) return; msg('');
     if (!validate()) return;
     D.gifts.sort(function (a, b) { return b.v - a.v; });
     saving = true; btn.disabled = true; msg('جاري الحفظ والنشر...', '');
     try {
+      try { await uploadImages(D); } catch (e) { if (e && e.storage) { msg('رفع الصور فشل (تأكد من إعدادات Cloudinary)، رح يتم ضغط الصور بدل الرفع...', ''); } else throw e; }
+      await shrinkCatalog(D);
       await push(D);
       window.CATALOG = JSON.parse(JSON.stringify(D)); dirty = true;
       try { localStorage.setItem(FB.CK, JSON.stringify(D)); } catch (e) {}
@@ -2324,7 +2400,7 @@ function rl(ops,th){try{sessionStorage.setItem('fzedit',JSON.stringify({ops:ops,
 function css(){var s=document.createElement('style');s.textContent='#fzbar,#fzsh{position:fixed;left:0;right:0;z-index:99999;background:#1B1D20;color:#F5F3F0;font:15px/1.5 Tajawal,sans-serif;direction:rtl;border-top:1px solid #34383E;padding:10px 12px}#fzbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center}#fzsh{bottom:92px;max-height:42vh;overflow:auto;border-radius:14px 14px 0 0;display:none}.fzb{background:#F8801C;color:#0B0D10;border:0;border-radius:10px;padding:8px 12px;margin:3px 2px;font:700 14px Tajawal,sans-serif}.fzb.g{background:#2a2d32;color:#F5F3F0}#fzsh input[type=text],#fzsh textarea,#fzsh select{width:100%;padding:9px;border-radius:9px;border:1px solid #34383E;background:#141517;color:#F5F3F0;font:16px Tajawal,sans-serif;margin:6px 0}#fzsh label{display:block;margin-top:8px;color:#9EA2A9;font-size:13px}#fzsh input,#fzsh textarea,#fzsh select{font-size:16px}.fzc{display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0}';document.head.appendChild(s)}
 function ui(){css();bar=document.createElement('div');bar.id='fzbar';bar.innerHTML='<button class="fzb" id="fzs">حفظ ونشر</button><button class="fzb g" id="fzun">↩️ تراجع</button><button class="fzb g" id="fzpn">⚙️ اللوحة</button><button class="fzb g" id="fzt">🎨 الألوان</button><button class="fzb g" id="fzx">خروج</button><span id="fzm" style="flex-basis:100%;font-size:13px;color:#FFB066">✏️ اضغط على أي عنصر بالموقع لتعديله</span>';sh=document.createElement('div');sh.id='fzsh';document.body.appendChild(sh);document.body.appendChild(bar);
  $('#fzs').onclick=save;$('#fzx').onclick=function(){try{sessionStorage.removeItem('fzedit')}catch(e){}location.href=location.pathname};$('#fzt').onclick=colors;$('#fzun').onclick=function(){var f=U.pop();if(!f){msg('ما في شي للتراجع (بس تعديلات هالجلسة)');return}f();if(sel){sel.style.outline='';sel=null}sh.style.display='none';msg('تم التراجع ✓')};$('#fzpn').onclick=function(){if(sel)pick(sel);else msg('اضغط على عنصر أول')}}
-function compress(fl,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var png=/png|svg/.test(fl.type),m=png?1200:1600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL(png?'image/png':'image/jpeg',.9))};im.src=r.result};r.readAsDataURL(fl)}
+function compress(fl,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var png=/png|svg/.test(fl.type),m=1600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);cb(window.__fzEnc(c))};im.src=r.result};r.readAsDataURL(fl)}
 function colors(){var cs=getComputedStyle(document.documentElement),L=[['accent','الأساسي'],['accent2','الأساسي الفاتح'],['bg','الخلفية'],['text','النص'],['panel','البطاقات'],['panel2','بطاقات ثانية'],['line','الخطوط'],['mute','نص خافت']],h='<b>ألوان الموقع</b><br>';
  L.forEach(function(x){var v=(TH[x[0]]||cs.getPropertyValue('--'+x[0])||'').trim();if(!/^#[0-9a-f]{6}$/i.test(v))v='#000000';h+='<span class="fzc"><input type="color" data-k="'+x[0]+'" value="'+v+'">'+x[1]+'</span>'});
  h+='<label>الخط العام</label><select id="fzfo"><option value="">الأصلي</option><option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option></select>';
@@ -2355,7 +2431,7 @@ function pick(el){if(sel)sel.style.outline='';sel=el;el.style.outline='3px solid
  $('#fzr').onclick=function(){var pa=a?pth(a):null,rem=OPS.filter(function(o){return !ST[o.k]&&(o.p===q||(o.k==='l'&&o.p===pa))});if(!rem.length){msg('ما في تعديلات على هالعنصر');return}var snap=OPS.slice();rem.forEach(resetOp);OPS=OPS.filter(function(o){return rem.indexOf(o)<0});U.push(function(){OPS=snap;rem.forEach(function(o){ap(o)})});sel.style.outline='';sel=null;sh.style.display='none';msg('رجّعت الأصلي ✓')}}
 async function save(){var A=window.__faz3aAdmin,FB=window.__faz3aFB;msg('جاري الحفظ والنشر...');
  try{var r=await FB.fetchRemote(8000);if(r.s==='err'){msg('ما قدرت أتصل بـFirebase، جرّب من رابط الموقع الحقيقي');return}
-  var d=JSON.parse(JSON.stringify(r.s==='ok'?r.d:window.CATALOG));d.site=d.site||{};d.site.ov={ops:OPS,theme:TH};var n=JSON.stringify(d).length;
+  var d=JSON.parse(JSON.stringify(r.s==='ok'?r.d:window.CATALOG));d.site=d.site||{};d.site.ov={ops:OPS,theme:TH};try{if(window.__faz3aUploadImgs)await window.__faz3aUploadImgs(d.site.ov)}catch(e){}var n=JSON.stringify(d).length;
   if(n>950000){msg('الحجم كبير ('+Math.round(n/1024)+'KB)، استخدم صور أقل أو أصغر');return}
   await A.push(d);try{sessionStorage.removeItem('fzedit')}catch(e){}msg('تم الحفظ ✓ جاري التحديث...');setTimeout(function(){location.href=location.pathname},1200)}
  catch(e){var s=e&&e.status;msg(e&&e.message==='cancel'?'انلغى تسجيل الدخول':(s===401||s===403)?'ما عندك صلاحية الحفظ، تأكد من الإيميل وقواعد Firestore':'ما انحفظ، جرّب كمان مرة')}}
