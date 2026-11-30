@@ -1841,17 +1841,37 @@ window.__faz3aMain = function () {
     im.onerror = hot; im.src = src;
   }
   function dzUrl(dt) {
-    var html = dt.getData('text/html'), m = html && html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    var html = dt.getData('text/html') || '', uri = (dt.getData('text/uri-list') || '').split('\n')[0].trim(), plain = (dt.getData('text/plain') || '').split('\n')[0].trim();
+    var all = [uri, plain, (html.match(/href=["']([^"']+)["']/i) || [])[1] || ''];
+    for (var i = 0; i < all.length; i++) {
+      var g = all[i] && all[i].replace(/&amp;/g, '&').match(/[?&]imgurl=([^&]+)/i);
+      if (g) { try { var real = decodeURIComponent(g[1]); if (/^https?:/i.test(real)) return real; } catch (e) {} }
+    }
+    var m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
     if (m && /^(https?:|data:image)/i.test(m[1])) return m[1].replace(/&amp;/g, '&');
-    var u = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n')[0].trim();
+    var u = uri || plain;
     return /^(https?:|data:image)/i.test(u) ? u : '';
   }
+  var dzLast = null;
+  document.addEventListener('paste', function (e) {
+    if (!document.querySelector('.adc')) return;
+    var cd = e.clipboardData, f = null, k;
+    if (cd && cd.files) for (k = 0; k < cd.files.length; k++) if (/^image\//.test(cd.files[k].type)) { f = cd.files[k]; break; }
+    if (!f && cd && cd.items) for (k = 0; k < cd.items.length; k++) if (/^image\//.test(cd.items[k].type)) { f = cd.items[k].getAsFile(); break; }
+    if (!f) return;
+    if (!dzLast || !dzLast.el.isConnected) { dzNote('حط الماوس فوق الكرت أو الصورة وبعدها Ctrl+V'); return; }
+    e.preventDefault();
+    var tgt = dzLast, r = new FileReader();
+    r.onload = function () { dzFromSrc(r.result, function (d) { tgt.cb(d); dzNote('تمت إضافة الصورة'); }, function () { tgt.cb(r.result); dzNote('تمت إضافة الصورة'); }); };
+    r.readAsDataURL(f);
+  });
   ['dragover', 'drop'].forEach(function (ev) {
     document.addEventListener(ev, function (e) { if (document.querySelector('.adc')) e.preventDefault(); });
   });
   function dz(el, cb) {
     el.title = 'اسحب صورة من أي موقع وأفلتها هون';
-    el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('dz'); });
+    el.addEventListener('mouseover', function (e) { if (!e.__dz) { e.__dz = 1; dzLast = { el: el, cb: cb }; } });
+    el.addEventListener('dragover', function (e) { e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) {} el.classList.add('dz'); });
     el.addEventListener('dragleave', function () { el.classList.remove('dz'); });
     el.addEventListener('drop', function (e) {
       e.preventDefault(); e.stopPropagation(); el.classList.remove('dz');
@@ -1859,9 +1879,9 @@ window.__faz3aMain = function () {
       if (f && /^image\//.test(f.type)) {
         var r = new FileReader(); r.onload = function () { dzFromSrc(r.result, cb, function () { cb(r.result); }); }; r.readAsDataURL(f); return;
       }
-      var u = dzUrl(dt); if (!u) { dzNote('ما قدرت ألقط صورة، جرّب تسحبها من جديد'); return; }
+      var u = dzUrl(dt); if (!u) { dzNote('ما وصلت صورة (' + Array.prototype.slice.call(dt.types || []).join(',') + '). جرّب: كبس يمين على الصورة، نسخ الصورة، وبعدين Ctrl+V فوق الكرت'); return; }
       dzNote('عم أحمّل الصورة...');
-      function hot() { cb(u); dzNote('انحفظت كرابط للصورة، إذا اختفت لاحقاً ارفعها كملف'); }
+      function hot() { cb(u); dzNote('الموقع منع النسخ فانحفظت كرابط. الأفضل: كبس يمين، نسخ الصورة، وCtrl+V فوق الكرت'); }
       if (/^data:/i.test(u)) { dzFromSrc(u, cb, hot); return; }
       fetch(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
         var r = new FileReader(); r.onload = function () { dzFromSrc(r.result, function (d) { cb(d); dzNote('تمت إضافة الصورة'); }, hot); }; r.readAsDataURL(b);
