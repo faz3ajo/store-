@@ -464,8 +464,7 @@ html.gmo{overflow:hidden}
 .adf input:focus,.adf select:focus{outline:none;border-color:var(--accent)}
 .adh{font:800 17px/1.4 'Cairo',sans-serif}
 .adsub{color:var(--mute);font-size:14px;margin:-6px 0 0}
-.adpos{position:relative;width:100%;max-width:340px;aspect-ratio:4/3;overflow:hidden;border-radius:12px;border:2px solid var(--accent);background:#0c0d0f;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.adpos:active{cursor:grabbing}.adpos img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.adhint{font-size:12.5px;color:var(--mute);margin:4px 0}
-.adthumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--panel);flex:none;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:11px}
+.adthumb.dz{outline:2px dashed var(--accent);outline-offset:2px}.adthumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--panel);flex:none;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:11px}
 .adbtn{min-height:42px;padding:6px 16px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--text);font:700 14px 'Cairo',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .adbtn.pr{background:linear-gradient(180deg,#FF9033,var(--accent));color:var(--ink);border-color:var(--accent)}
 .adbtn.dg{color:#ff7b7b;border-color:rgba(255,123,123,.4)}
@@ -983,7 +982,6 @@ window.__faz3aMain = function () {
     var t = e.target;
     if (t && t.tagName === 'IMG') t.classList.add('ld');
   }, true);
-  function posStyle(v) { return (typeof v === 'string' && /^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/.test(v)) ? ' style="aspect-ratio:4/3;object-position:' + v + '"' : ''; }
   function markLoadedImgs() {
     document.querySelectorAll('.game .media img').forEach(function (i) { if (i.complete) i.classList.add('ld'); });
   }
@@ -1122,7 +1120,7 @@ window.__faz3aMain = function () {
     closeGame(true);
     var m = document.createElement('div'); m.className = 'gm'; m.id = 'gm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', g.name);
     m.innerHTML = '<div class="gmc"><button type="button" class="gmx" data-gclose aria-label="إغلاق">&times;</button>' +
-      ((g.img2 || g.img) ? '<div class="gmm"><img' + posStyle(g.img2 ? g.pos2 : g.pos) + ' src="' + esc(g.img2 || g.img) + '" alt="' + esc(g.name) + '"><span class="chip">' + esc(tag) + '</span></div>' : g.gift ? '<div class="gmm"><div class="gcard"><div class="v">' + g.v + ' $</div><div class="u">USA</div></div><span class="chip">' + esc(tag) + '</span></div>' : '') +
+      ((g.img2 || g.img) ? '<div class="gmm"><img' + '' + ' src="' + esc(g.img2 || g.img) + '" alt="' + esc(g.name) + '"><span class="chip">' + esc(tag) + '</span></div>' : g.gift ? '<div class="gmm"><div class="gcard"><div class="v">' + g.v + ' $</div><div class="u">USA</div></div><span class="chip">' + esc(tag) + '</span></div>' : '') +
       '<div class="gmb"><h3>' + esc(g.name) + '</h3>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') +
       (desc ? '<p class="gmd">' + esc(desc) + '</p>' : '') +
       (g.plan ? '' : '<div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('', text) : orderBtn('اطلب', text, '')) + '</div><div class="gmf">' + shareBtn(g) + '</div>') + '</div></div>';
@@ -1150,7 +1148,7 @@ window.__faz3aMain = function () {
     if (!list.length) return emptyMsg('ألعاب ' + tag + ' رح تنزل قريب. راسلنا على انستغرام واسأل عن اللعبة اللي بدك ياها.');
     return '<div class="grid ggrid">' + list.map(function (g) {
       var text = 'السلام عليكم، بدي اطلب لعبة ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
-      var media = g.img ? '<div class="media"><img' + posStyle(g.pos) + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"><span class="chip">' + esc(g.tag || tag) + '</span></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.games + '</svg></div>';
+      var media = g.img ? '<div class="media"><img' + '' + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"><span class="chip">' + esc(g.tag || tag) + '</span></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.games + '</svg></div>';
       return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-o="' + (g._o || 0) + '" data-p="' + g.price + '" data-gd="' + state.sub.games + ':' + (g._o || 0) + '" tabindex="0" role="button" aria-label="تفاصيل ' + esc(g.name) + '">' + media + '<div class="body">' + shareBtn(g) + '<div style="padding-inline-end:46px"><div class="name ltr-r">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '</div><div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
   }
@@ -1250,7 +1248,7 @@ window.__faz3aMain = function () {
     if (!C.software.length) return emptyMsg('البرامج والأدوات رح تنزل قريب. راسلنا على انستغرام واسأل عن اللي بدك ياه.');
     return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' + C.software.map(function (g, gi) {
       var text = 'السلام عليكم، بدي اطلب ' + g.name + ' بسعر ' + g.price + ' دينار.';
-      var media = g.img ? '<img' + posStyle(g.pos) + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy">' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.software + '</svg></div>';
+      var media = g.img ? '<img' + '' + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy">' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.software + '</svg></div>';
       return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-gd="soft:' + gi + '" tabindex="0" role="button">' + media + '<div class="body">' + shareBtn(g) + '<div class="kicker">برامج وأدوات</div><div class="name" style="padding-inline-end:46px">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '<div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
   }
@@ -1827,6 +1825,47 @@ window.__faz3aMain = function () {
     };
     f.click();
   }
+  function dzNote(t) {
+    var n = document.createElement('div'); n.textContent = t;
+    n.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;background:#1a1b1e;color:#fff;border:1px solid #F8801C;padding:10px 18px;border-radius:12px;font:700 14px Cairo,sans-serif;max-width:90%;text-align:center';
+    document.body.appendChild(n); setTimeout(function () { n.remove(); }, 3200);
+  }
+  function dzShrink(im, cb) {
+    var w0 = Math.min(1280, im.naturalWidth || im.width), h0 = Math.round((im.naturalHeight || im.height) * w0 / (im.naturalWidth || im.width));
+    var c = document.createElement('canvas'); c.width = w0; c.height = h0; c.getContext('2d').drawImage(im, 0, 0, w0, h0);
+    cb(c.toDataURL('image/jpeg', 0.88));
+  }
+  function dzFromSrc(src, cb, hot) {
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () { try { dzShrink(im, cb); } catch (e) { hot(); } };
+    im.onerror = hot; im.src = src;
+  }
+  function dzUrl(dt) {
+    var html = dt.getData('text/html'), m = html && html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (m && /^(https?:|data:image)/i.test(m[1])) return m[1].replace(/&amp;/g, '&');
+    var u = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n')[0].trim();
+    return /^(https?:|data:image)/i.test(u) ? u : '';
+  }
+  function dz(el, cb) {
+    el.title = 'اسحب صورة من أي موقع وأفلتها هون';
+    el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('dz'); });
+    el.addEventListener('dragleave', function () { el.classList.remove('dz'); });
+    el.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation(); el.classList.remove('dz');
+      var dt = e.dataTransfer, f = dt.files && dt.files[0];
+      if (f && /^image\//.test(f.type)) {
+        var r = new FileReader(); r.onload = function () { dzFromSrc(r.result, cb, function () { cb(r.result); }); }; r.readAsDataURL(f); return;
+      }
+      var u = dzUrl(dt); if (!u) { dzNote('ما قدرت ألقط صورة، جرّب تسحبها من جديد'); return; }
+      dzNote('عم أحمّل الصورة...');
+      function hot() { cb(u); dzNote('انحفظت كرابط للصورة، إذا اختفت لاحقاً ارفعها كملف'); }
+      if (/^data:/i.test(u)) { dzFromSrc(u, cb, hot); return; }
+      fetch(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+        var r = new FileReader(); r.onload = function () { dzFromSrc(r.result, function (d) { cb(d); dzNote('تمت إضافة الصورة'); }, hot); }; r.readAsDataURL(b);
+      }).catch(function () { dzFromSrc(u, function (d) { cb(d); dzNote('تمت إضافة الصورة'); }, hot); });
+    });
+    return el;
+  }
   function askDel(fn) {
     return function (e) {
       var b = e.currentTarget;
@@ -1847,18 +1886,18 @@ window.__faz3aMain = function () {
     if (withDet == null) withDet = withTag;
     var g = list[i], th = g.img ? h('img', { class: 'adthumb', alt: '' }) : h('div', { class: 'adthumb', text: 'بدون صورة' });
     if (g.img) th.src = g.img;
+    dz(th, function (d) { g.img = d; render(); });
     return h('div', { class: 'adc' }, [
       h('div', { class: 'adrow' }, [th, field('الاسم', g.name, function (v) { g.name = v; })]),
       field('الوصف (اختياري)', g.sub, function (v) { g.sub = v; }),
       field('الوصف بالإنجليزي (اختياري)', g.subEn, function (v) { if (v) g.subEn = v; else delete g.subEn; }),
       withDet ? h('div', { class: 'adrow' }, [
-        g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'نفس الصورة' }),
+        dz(g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'نفس الصورة' }), function (d) { g.img2 = d; render(); }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس على المنتج)' }), h('div', { class: 'adacts' }, [
-          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير صورة التفاصيل' : 'إضافة صورة التفاصيل', onclick: function () { pickImg(function (d) { g.img2 = d; delete g.pos2; render(); }); } }),
-          g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; delete g.pos2; render(); } }) : null
+          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير صورة التفاصيل' : 'إضافة صورة التفاصيل', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
+          g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
       ]) : null,
-      withDet ? posBox(g, 'd') : null,
       withDet ? areaField('تفاصيل المنتج (بتظهر لما الزبون يكبس عليه)', g.desc, function (v) { if (v) g.desc = v; else delete g.desc; }) : null,
       withDet ? areaField('التفاصيل بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; }) : null,
       withTag ? field('النوع / المتجر (مثال: PC · Steam)', g.tag, function (v) { g.tag = v; }) : null,
@@ -1866,38 +1905,10 @@ window.__faz3aMain = function () {
       oldField(g),
       soldRow(g),
       h('div', { class: 'adacts' }, [
-        h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; delete g.pos; render(); }); } }),
-        g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; delete g.pos; render(); } }) : null,
+        h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
+        g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; render(); } }) : null,
         h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { list.splice(i, 1); render(); }) })
-      ]),
-      posBox(g, 'c')
-    ]);
-  }
-  function posBox(g, kind) {
-    var key = kind === 'd' ? 'pos2' : 'pos', src = kind === 'd' ? (g.img2 || g.img) : g.img;
-    if (!src) return null;
-    var im = h('img', { alt: '', draggable: 'false' }); im.src = src;
-    var fr = h('div', { class: 'adpos' }, [im]), q = String(g[key] || '50% 50%').split(' '), px = parseFloat(q[0]), py = parseFloat(q[1]);
-    if (isNaN(px)) px = 50; if (isNaN(py)) py = 50;
-    function ap() { im.style.objectPosition = px + '% ' + py + '%'; } ap();
-    var on = false, sx = 0, sy = 0, ox = 0, oy = 0;
-    fr.addEventListener('pointerdown', function (e) { on = true; sx = e.clientX; sy = e.clientY; ox = px; oy = py; try { fr.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
-    fr.addEventListener('pointermove', function (e) {
-      if (!on || !im.naturalWidth) return;
-      var fw = fr.clientWidth, fh = fr.clientHeight, ir = im.naturalWidth / im.naturalHeight, dw, dh;
-      if (ir > fw / fh) { dh = fh; dw = fh * ir; } else { dw = fw; dh = fw / ir; }
-      var rx = fw - dw, ry = fh - dh;
-      if (rx < -1) px = Math.max(0, Math.min(100, ox + (e.clientX - sx) / rx * 100));
-      if (ry < -1) py = Math.max(0, Math.min(100, oy + (e.clientY - sy) / ry * 100));
-      ap(); g[key] = Math.round(px) + '% ' + Math.round(py) + '%';
-    });
-    function end() { on = false; }
-    fr.addEventListener('pointerup', end); fr.addEventListener('pointercancel', end);
-    return h('div', { class: 'adf' }, [
-      h('label', { text: kind === 'd' ? 'تحريك الصورة الكبيرة (اسحبها بالماوس أو بإصبعك)' : 'تحريك صورة الكرت (اسحبها بالماوس أو بإصبعك)' }),
-      fr,
-      h('div', { class: 'adhint', text: 'المربع هو اللي رح يظهر للزبون (4:3). اسحب الصورة لحد ما يصير الجزء المهم بالنص، وبعدين حفظ ونشر.' }),
-      g[key] ? h('button', { type: 'button', class: 'adbtn', text: 'رجّع الصورة كاملة', onclick: function () { delete g[key]; render(); } }) : null
+      ])
     ]);
   }
   function addBtn(text, fn) { return h('button', { type: 'button', class: 'adbtn pr', text: text, onclick: fn }); }
@@ -1920,13 +1931,12 @@ window.__faz3aMain = function () {
   function detKids(g) {
     return [
       h('div', { class: 'adrow' }, [
-        g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'بدون صورة' }),
+        dz(g.img2 ? (function () { var t = h('img', { class: 'adthumb', alt: '' }); t.src = g.img2; return t; })() : h('div', { class: 'adthumb', text: 'بدون صورة' }), function (d) { g.img2 = d; render(); }),
         h('div', { class: 'adf' }, [h('label', { text: 'صورة التفاصيل (بتظهر لما الزبون يكبس)' }), h('div', { class: 'adacts' }, [
-          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img2 = d; delete g.pos2; render(); }); } }),
-          g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; delete g.pos2; render(); } }) : null
+          h('button', { type: 'button', class: 'adbtn', text: g.img2 ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img2 = d; render(); }); } }),
+          g.img2 ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete g.img2; render(); } }) : null
         ])])
       ]),
-      posBox(g, 'd'),
       areaField('الوصف (بيظهر لما الزبون يكبس)', g.desc, function (v) { if (v) g.desc = v; else delete g.desc; }),
       areaField('الوصف بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; })
     ];
