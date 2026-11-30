@@ -2178,7 +2178,7 @@ window.__faz3aMain = function () {
       body = h('div', { class: 'adbody' });
       root = h('div', { class: 'adm', role: 'dialog', 'aria-label': 'لوحة التعديل' }, [
         h('div', { class: 'adbar' }, [
-          h('div', { class: 'in' }, [h('button', { type: 'button', class: 'adbtn', text: 'إغلاق', onclick: function () { if (dirty) { location.reload(); return; } root.hidden = true; document.body.style.overflow = ''; msg(''); } }), h('h2', { text: 'تعديل الأسعار والمنتجات' }), sv]),
+          h('div', { class: 'in' }, [h('button', { type: 'button', class: 'adbtn', text: 'إغلاق', onclick: function () { if (dirty) { location.reload(); return; } root.hidden = true; document.body.style.overflow = ''; msg(''); } }), h('h2', { text: 'تعديل الأسعار والمنتجات (نسخة 5)' }), sv]),
           h('div', { class: 'adtabs' }, TABS.map(function (t) { return h('button', { type: 'button', class: 'adtab', 'data-t': t[0], text: t[1], onclick: function () { tab = t[0]; render(); } }); }).concat([h('button', { type: 'button', class: 'adtab', text: '✏️ تعديل الموقع مباشرة', onclick: function () { root.hidden = true; document.body.style.overflow = ''; if (window.__faz3aEnterEdit) window.__faz3aEnterEdit(); } })]))
         ]), body]);
       document.body.appendChild(root);
