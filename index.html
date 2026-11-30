@@ -1120,7 +1120,7 @@ window.__faz3aMain = function () {
     closeGame(true);
     var m = document.createElement('div'); m.className = 'gm'; m.id = 'gm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', g.name);
     m.innerHTML = '<div class="gmc"><button type="button" class="gmx" data-gclose aria-label="إغلاق">&times;</button>' +
-      ((g.img2 || g.img) ? '<div class="gmm"><img' + '' + ' src="' + esc(g.img2 || g.img) + '" alt="' + esc(g.name) + '"><span class="chip">' + esc(tag) + '</span></div>' : g.gift ? '<div class="gmm"><div class="gcard"><div class="v">' + g.v + ' $</div><div class="u">USA</div></div><span class="chip">' + esc(tag) + '</span></div>' : '') +
+      ((g.img2 || g.img) ? '<div class="gmm"><img' + '' + ' src="' + esc(g.img2 || g.img) + '" alt="' + esc(g.name) + '"></div>' : g.gift ? '<div class="gmm"><div class="gcard"><div class="v">' + g.v + ' $</div><div class="u">USA</div></div></div>' : '') +
       '<div class="gmb"><h3>' + esc(g.name) + '</h3>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') +
       (desc ? '<p class="gmd">' + esc(desc) + '</p>' : '') +
       (g.plan ? '' : '<div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('', text) : orderBtn('اطلب', text, '')) + '</div><div class="gmf">' + shareBtn(g) + '</div>') + '</div></div>';
@@ -1148,7 +1148,7 @@ window.__faz3aMain = function () {
     if (!list.length) return emptyMsg('ألعاب ' + tag + ' رح تنزل قريب. راسلنا على انستغرام واسأل عن اللعبة اللي بدك ياها.');
     return '<div class="grid ggrid">' + list.map(function (g) {
       var text = 'السلام عليكم، بدي اطلب لعبة ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
-      var media = g.img ? '<div class="media"><img' + '' + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"><span class="chip">' + esc(g.tag || tag) + '</span></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.games + '</svg></div>';
+      var media = g.img ? '<div class="media"><img' + '' + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.games + '</svg></div>';
       return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-o="' + (g._o || 0) + '" data-p="' + g.price + '" data-gd="' + state.sub.games + ':' + (g._o || 0) + '" tabindex="0" role="button" aria-label="تفاصيل ' + esc(g.name) + '">' + media + '<div class="body">' + shareBtn(g) + '<div style="padding-inline-end:46px"><div class="name ltr-r">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '</div><div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
   }
@@ -1869,7 +1869,7 @@ window.__faz3aMain = function () {
     document.addEventListener(ev, function (e) { if (document.querySelector('.adc')) e.preventDefault(); });
   });
   function dz(el, cb) {
-    el.title = 'اسحب صورة من أي موقع وأفلتها هون';
+    el.title = 'اسحب صورة أو الصق بـ Ctrl+V (نسخة 3)';
     el.addEventListener('mouseover', function (e) { if (!e.__dz) { e.__dz = 1; dzLast = { el: el, cb: cb }; } });
     el.addEventListener('dragover', function (e) { e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) {} el.classList.add('dz'); });
     el.addEventListener('dragleave', function () { el.classList.remove('dz'); });
@@ -1905,12 +1905,13 @@ window.__faz3aMain = function () {
     c.addEventListener('change', function () { if (c.checked) g.soldOut = true; else delete g.soldOut; });
     return h('label', { class: 'adchk' }, [c, h('span', { text: 'نفذت الكمية' })]);
   }
+  var badObj = null, badKind = '', badEl = null;
   function itemCard(list, i, withTag, withDet) {
     if (withDet == null) withDet = withTag;
     var g = list[i], th = g.img ? h('img', { class: 'adthumb', alt: '' }) : h('div', { class: 'adthumb', text: 'بدون صورة' });
     if (g.img) th.src = g.img;
     dz(th, function (d) { g.img = d; render(); });
-    return dz(h('div', { class: 'adc' }, [
+    var card = dz(h('div', { class: 'adc' }, [
       h('div', { class: 'adrow' }, [th, field('الاسم', g.name, function (v) { g.name = v; })]),
       field('الوصف (اختياري)', g.sub, function (v) { g.sub = v; }),
       field('الوصف بالإنجليزي (اختياري)', g.subEn, function (v) { if (v) g.subEn = v; else delete g.subEn; }),
@@ -1930,9 +1931,20 @@ window.__faz3aMain = function () {
       h('div', { class: 'adacts' }, [
         h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
         g.img ? h('button', { type: 'button', class: 'adbtn', text: 'حذف الصورة', onclick: function () { delete g.img; render(); } }) : null,
+        h('button', { type: 'button', class: 'adbtn', text: '▲ فوق', onclick: function () { if (i > 0) { var t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; render(); } } }),
+        h('button', { type: 'button', class: 'adbtn', text: '▼ تحت', onclick: function () { if (i < list.length - 1) { var t = list[i + 1]; list[i + 1] = list[i]; list[i] = t; render(); } } }),
         h('button', { type: 'button', class: 'adbtn dg', text: 'حذف', onclick: askDel(function () { list.splice(i, 1); render(); }) })
       ])
     ]), function (d) { g.img = d; render(); });
+    if (g === badObj) {
+      card.style.outline = '2px solid #ff7b7b';
+      var ins = card.querySelectorAll('input');
+      Array.prototype.forEach.call(ins, function (x) {
+        if ((badKind === 'name' && x.type === 'text' && !x.value.trim()) || (badKind === 'price' && x.type === 'number' && x.closest('.adf') && /السعر \(د/.test(x.closest('.adf').textContent) && !/القديم/.test(x.closest('.adf').textContent))) x.style.border = '2px solid #ff7b7b';
+      });
+      badEl = card;
+    }
+    return card;
   }
   function addBtn(text, fn) { return h('button', { type: 'button', class: 'adbtn pr', text: text, onclick: fn }); }
   function gamesTab() {
@@ -2116,26 +2128,28 @@ window.__faz3aMain = function () {
     root.scrollTop = y;
   }
   function validate() {
-    var bad = function (t, m) { tab = t; render(); msg(m, 'err'); return false; };
-    var ks = ['pc', 'ps5', 'ps4'];
+    badObj = null; badEl = null;
+    var bad = function (t, m, o, k) {
+      tab = t; badObj = o || null; badKind = k || ''; render(); msg(m, 'err');
+      if (badEl && badEl.scrollIntoView) badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return false;
+    };
+    var noP = function (v) { return v === '' || v == null || !(v >= 0); };
+    var ks = ['pc', 'ps5', 'ps4'], names = { pc: 'PC', ps5: 'PS5', ps4: 'PS4' };
     for (var q = 0; q < ks.length; q++) {
       var L = D.games[ks[q]] || [];
       for (var z = 0; z < L.length; z++) {
-        if (!String(L[z].name).trim()) return bad('games', 'في لعبة بدون اسم، اكتب اسمها أو احذفها.');
-        if (L[z].price === '' || !(L[z].price >= 0)) return bad('games', 'في لعبة بدون سعر صحيح: ' + L[z].name);
+        if (!String(L[z].name || '').trim()) return bad('games', 'لازم تكتب اسم اللعبة (قسم ' + names[ks[q]] + ' رقم ' + (z + 1) + '). الكرت المحدد بالأحمر.', L[z], 'name');
+        if (noP(L[z].price)) return bad('games', 'لازم تكتب سعر اللعبة: ' + L[z].name, L[z], 'price');
       }
     }
-    for (var i = 0; i < D.software.length; i++) { var s = D.software[i]; if (!String(s.name).trim()) return bad('soft', 'في برنامج بدون اسم.'); if (s.price === '' || !(s.price >= 0)) return bad('soft', 'في برنامج بدون سعر صحيح: ' + s.name); }
-    for (i = 0; i < D.gifts.length; i++) { var g = D.gifts[i]; if (!(g.v > 0) || g.price === '' || !(g.price >= 0)) return bad('cards', 'تأكد من الفئة والسعر بكل البطاقات.'); }
-    for (i = 0; i < D.plans.length; i++) for (var j = 0; j < D.plans[i].rows.length; j++) { var r = D.plans[i].rows[j]; if (r.ps5 === '' || r.ps4 === '' || !(r.ps5 >= 0) || !(r.ps4 >= 0)) return bad('plus', 'تأكد من كل أسعار ' + D.plans[i].title + '.'); }
-    var SS = D.site || {};
-    if (SS.announce && SS.announce.on && !String(SS.announce.text || '').trim()) return bad('site', 'اكتب نص الإعلان أو أطفئ الشريط.');
-    if (SS.announce && String(SS.announce.link || '').trim() && !/^(https?:\/\/|#)/i.test(String(SS.announce.link).trim())) return bad('site', 'رابط الإعلان لازم يبدأ بـ https://');
-    var RV = SS.reviews || [];
-    for (i = 0; i < RV.length; i++) if (!String(RV[i].q).trim()) return bad('site', 'في رأي فاضي، اكتبه أو احذفه.');
-    var FQ = SS.faq || [];
-    for (i = 0; i < FQ.length; i++) if (!String(FQ[i].q).trim() || !String(FQ[i].a).trim()) return bad('site', 'في سؤال بدون جواب، اكمله أو احذفه.');
-    if (!/^[A-Za-z0-9._]{1,30}$/.test(String(D.instagram || ''))) return bad('site', 'اسم حساب انستغرام غير صحيح (حروف إنجليزي وأرقام ونقطة وشرطة سفلية بس).');
+    for (var i = 0; i < D.software.length; i++) {
+      var s = D.software[i];
+      if (!String(s.name || '').trim()) return bad('soft', 'لازم تكتب اسم البرنامج (رقم ' + (i + 1) + '). الكرت المحدد بالأحمر.', s, 'name');
+      if (noP(s.price)) return bad('soft', 'لازم تكتب سعر البرنامج: ' + s.name, s, 'price');
+    }
+    for (i = 0; i < D.gifts.length; i++) if (noP(D.gifts[i].price)) return bad('cards', 'لازم تكتب سعر البطاقة رقم ' + (i + 1) + '.');
+    for (i = 0; i < D.plans.length; i++) for (var j = 0; j < D.plans[i].rows.length; j++) { var r = D.plans[i].rows[j]; if (noP(r.ps5) || noP(r.ps4)) return bad('plus', 'لازم تكتب كل أسعار ' + D.plans[i].title + '.'); }
     return true;
   }
 
