@@ -989,6 +989,12 @@ window.__faz3aMain = function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function svg(k, size, sw) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>'; }
 
+  /* ترتيب رسالة الطلب لمنتج واحد بنفس شكل السلة */
+  function fmtOrder(t) {
+    var m = /^السلام عليكم، بدي اطلب ([\s\S]+?) بسعر ([\d.]+) دينار\.?$/.exec(t || '');
+    if (!m) return t;
+    return '🛒 سلتي:\n\n1 • ' + m[1] + '\n\nالأسعار: ' + m[2] + ' دينار\nالمجموع: ' + m[2] + ' دينار';
+  }
   /* نسخ الطلب للحافظة (مع بديل للمتصفحات اللي ما بتدعم clipboard) */
   function copy(text) {
     return new Promise(function (ok, fail) {
@@ -1039,7 +1045,7 @@ window.__faz3aMain = function () {
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-copy]');
-    if (a) copy(a.getAttribute('data-copy')).then(function () { setNote('تم نسخ الطلب. الصقه بمحادثة انستغرام وابعته.'); }, function () { setNote('ما قدرنا ننسخ تلقائي. اكتب اسم المنتج بالمحادثة.'); });
+    if (a) copy(fmtOrder(a.getAttribute('data-copy'))).then(function () { setNote('تم نسخ الطلب. الصقه بمحادثة انستغرام وابعته.'); }, function () { setNote('ما قدرنا ننسخ تلقائي. اكتب اسم المنتج بالمحادثة.'); });
   });
   var tt;
   function setNote(t) {
@@ -1360,7 +1366,7 @@ window.__faz3aMain = function () {
     var total = cartTotal();
     $('#cn').textContent = 'السلة (' + cartCount() + ')';
     $('#cs').textContent = total + ' د.أ';
-    var msg = 'السلام عليكم، بدي اطلب:\n' + cart.map(function (i, k) { return (k + 1) + '. ' + i.name + (i.qty > 1 ? ' × ' + i.qty : '') + ' - ' + fmt(i.price * i.qty) + ' دينار'; }).join('\n') + '\nالمجموع: ' + total + ' دينار.';
+    var msg = '🛒 سلتي:\n\n' + cart.map(function (i, k) { return (k + 1) + ' • ' + i.name + (i.qty > 1 ? ' × ' + i.qty : ''); }).join('\n\n') + '\n\nالأسعار: ' + cart.map(function (i) { return fmt(i.price * i.qty); }).join(' + ') + ' دينار\nالمجموع: ' + total + ' دينار';
     var s = $('#csend'); s.href = IG; s.setAttribute('data-copy', msg);
     renderPage();
   }
