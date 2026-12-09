@@ -152,6 +152,19 @@ img{max-width:100%}
 .pp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:8px 6px;border-radius:12px;cursor:pointer;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line2);font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}
 
 .pp,.opt,.price-btn{-webkit-tap-highlight-color:transparent;outline:none}
+/* خانات الأقسام: أكبر + دعم الصور */
+.subs{grid-template-columns:repeat(auto-fill,minmax(150px,230px));gap:14px}
+.opt{padding:16px 10px;gap:12px}
+.opt-i{width:60px;height:60px;border-radius:16px}
+.opt-i svg{width:30px;height:30px}
+.opt-t b{font-size:18px}
+.opt-t small{font-size:13px}
+.opt.hasimg{padding:0;gap:0;justify-content:flex-start;overflow:hidden;aspect-ratio:auto;min-height:0}
+.opt-m{display:block;width:100%;aspect-ratio:1/1;overflow:hidden;background:var(--panel)}
+.opt-m img{display:block;width:100%;height:100%;object-fit:cover}
+.opt.hasimg .opt-t{width:100%;padding:10px 8px 12px}
+.opt.hasimg:not([aria-pressed=true]) .opt-c{background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.75)}
+@media(max-width:560px){.subs{grid-template-columns:repeat(2,1fr);gap:12px}.opt{padding:14px 8px}.opt-i{width:56px;height:56px}.opt-i svg{width:28px;height:28px}.opt-t b{font-size:16px}.opt-t small{font-size:12px}.opt.hasimg{padding:0}}
 .pp:focus,.opt:focus,.price-btn:focus{outline:none}
 .pp b{font:800 20px/1.2 'Cairo',sans-serif}
 .pp b small{font:700 12px 'Tajawal',sans-serif;color:var(--mute);margin-inline-start:3px}
@@ -1141,7 +1154,14 @@ window.__faz3aMain = function () {
       gift: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
       plus: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'
     };
+    var TI = C.tabImg || {};
     return '<div class="subs">' + items.map(function (i) {
+      var im = i.img || TI[i.k === '_main' ? 'main_' + key : i.k];
+      if (im) return '<button type="button" class="opt hasimg" data-sub="' + i.k + '" aria-pressed="' + (state.sub[key] === i.k) + '">' +
+        '<span class="opt-m"><img src="' + esc(im) + '" alt="" loading="lazy" decoding="async"></span>' +
+        '<span class="opt-t"><b dir="auto">' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
+        '<span class="opt-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
+        '</button>';
       return '<button type="button" class="opt" data-sub="' + i.k + '" aria-pressed="' + (state.sub[key] === i.k) + '">' +
         '<span class="opt-i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[i.k] || IC.gift) + '</svg></span>' +
         '<span class="opt-t"><b dir="auto">' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
@@ -1321,7 +1341,7 @@ window.__faz3aMain = function () {
 
   /* ---------- أقسام وخانات مضافة من لوحة التعديل ---------- */
   function extraList(cat) { return (C.extra || {})[cat] || []; }
-  function extraTabs(cat) { return extraList(cat).map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || '') }; }); }
+  function extraTabs(cat) { return extraList(cat).map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || ''), img: u.img }; }); }
   function extraSub(cat, k) {
     if (!k) return null;
     var L = extraList(cat);
@@ -1365,7 +1385,7 @@ window.__faz3aMain = function () {
     if (!subs.length) return emptyMsg('رح ينزل هون قريب. راسلنا على انستغرام واسأل عن اللي بدك ياه.');
     if (!state.sub[cat] && subs.length === 1) state.sub[cat] = 'e' + subs[0].id;
     var k = state.sub[cat];
-    var h = subTabs(subs.map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || '') }; }), cat);
+    var h = subTabs(subs.map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || ''), img: u.img }; }), cat);
     var u = subs.filter(function (x) { return 'e' + x.id === k; })[0];
     if (!u) return h + '<div class="muted">اختار اللي بدك ياه.</div>';
     return h + extraItems({ cat: cat, sub: u });
@@ -2118,6 +2138,7 @@ window.__faz3aMain = function () {
     ['pc', 'ps5', 'ps4'].forEach(function (k) {
       var list = D.games[k] = D.games[k] || [];
       out.push(h('div', { class: 'adh', text: PLAT[k] + ' (' + list.length + ')' }));
+      out.push(tabImgRow(k, PLAT[k]));
       list.forEach(function (g, i) { out.push(itemCard(list, i, true)); });
       out.push(addBtn('+ إضافة لعبة ' + k.toUpperCase(), function () { list.push({ name: '', sub: '', tag: k === 'pc' ? 'PC · Steam' : '', price: 0 }); render(); }));
     });
@@ -2125,13 +2146,13 @@ window.__faz3aMain = function () {
   }
   function topupTab() {
     D.topup = D.topup || [];
-    var out = [h('div', { class: 'adh', text: 'شحن ألعاب (' + D.topup.length + ')' })];
+    var out = [h('div', { class: 'adh', text: 'شحن ألعاب (' + D.topup.length + ')' }), tabImgRow('main_topup', 'شحن ألعاب')];
     D.topup.forEach(function (g, i) { out.push(itemCard(D.topup, i, false, false)); });
     out.push(addBtn('+ إضافة خيار شحن', function () { D.topup.push({ name: '', sub: '', price: 0 }); render(); }));
     return out;
   }
   function softTab() {
-    var out = [h('div', { class: 'adh', text: 'البرامج والأدوات (' + D.software.length + ')' })];
+    var out = [h('div', { class: 'adh', text: 'البرامج والأدوات (' + D.software.length + ')' }), tabImgRow('main_software', 'برامج وأدوات')];
     D.software.forEach(function (g, i) { out.push(itemCard(D.software, i, false, true)); });
     out.push(addBtn('+ إضافة برنامج', function () { D.software.push({ name: '', sub: '', price: 0 }); render(); }));
     return out;
@@ -2157,9 +2178,20 @@ window.__faz3aMain = function () {
     d.addEventListener('toggle', function () { openIds[id] = d.open; });
     return d;
   }
+  function imgRow(o, k, label) {
+    var cur = o[k];
+    var th = cur ? h('img', { class: 'adthumb', alt: '' }) : h('div', { class: 'adthumb', text: 'بدون صورة' });
+    if (cur) th.src = cur;
+    dz(th, function (d) { o[k] = d; render(); });
+    return h('div', { class: 'adrow' }, [th, h('div', { class: 'adf' }, [h('label', { text: label }), h('div', { class: 'adacts' }, [
+      h('button', { type: 'button', class: 'adbtn', text: cur ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { o[k] = d; render(); }); } }),
+      cur ? h('button', { type: 'button', class: 'adbtn', text: 'حذف', onclick: function () { delete o[k]; render(); } }) : null
+    ])])]);
+  }
+  function tabImgRow(key, name) { D.tabImg = D.tabImg || {}; return imgRow(D.tabImg, key, 'صورة خانة «' + name + '» (بتظهر بالمربع بدل الأيقونة)'); }
   function subEditor(sub, list, i) {
     sub.items = sub.items || [];
-    var kids = [field('اسم الخانة', sub.title, function (v) { sub.title = v; }), field('وصف قصير (اختياري)', sub.desc, function (v) { sub.desc = v; })];
+    var kids = [field('اسم الخانة', sub.title, function (v) { sub.title = v; }), field('وصف قصير (اختياري)', sub.desc, function (v) { sub.desc = v; }), imgRow(sub, 'img', 'صورة الخانة (بتظهر بالمربع بدل الأيقونة)')];
     sub.items.forEach(function (g, ix) { kids.push(itemCard(sub.items, ix, false, true)); });
     kids.push(addBtn('+ إضافة منتج داخل هذه الخانة', function () { sub.items.push({ name: '', sub: '', price: 0 }); openIds[sub.id] = true; render(); }));
     kids.push(h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف الخانة بكل منتجاتها', onclick: askDel(function () { list.splice(i, 1); render(); }) })]));
@@ -2188,7 +2220,7 @@ window.__faz3aMain = function () {
     return out;
   }
   function cardsTab() {
-    var out = [h('div', { class: 'adh', text: 'بطاقات PSN الأمريكية' }), h('p', { class: 'adsub', text: 'الفئة بالدولار والسعر بالدينار.' })];
+    var out = [h('div', { class: 'adh', text: 'بطاقات PSN الأمريكية' }), tabImgRow('gift', 'PS Gift Card'), h('p', { class: 'adsub', text: 'الفئة بالدولار والسعر بالدينار.' })];
     D.gifts.forEach(function (g, i) {
       out.push(dz(h('div', { class: 'adc' }, [
         h('div', { class: 'adrow' }, [field('الفئة ($)', g.v, function (v) { g.v = v; }, true), field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
@@ -2201,7 +2233,7 @@ window.__faz3aMain = function () {
     return out;
   }
   function plusTab() {
-    var out = [h('div', { class: 'adh', text: 'اشتراكات PlayStation Plus' }), h('p', { class: 'adsub', text: 'الأسعار بالدينار الأردني.' })];
+    var out = [h('div', { class: 'adh', text: 'اشتراكات PlayStation Plus' }), tabImgRow('plus', 'PlayStation Plus'), h('p', { class: 'adsub', text: 'الأسعار بالدينار الأردني.' })];
     D.plans.forEach(function (p) {
       var kids = [h('div', { class: 'adh', text: p.title }), field('وصف قصير للباقة', p.tag, function (v) { p.tag = v; }),
         field('وصف الباقة بالإنجليزي (اختياري)', p.tagEn, function (v) { if (v) p.tagEn = v; else delete p.tagEn; }),
