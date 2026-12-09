@@ -1134,7 +1134,15 @@ window.__faz3aMain = function () {
     var SEL = '.name, .opt-t b, .gmb h3, .cpn b, .sn b', busy = false, raf = 0;
     function fix() {
       if (busy) return; busy = true;
-      document.querySelectorAll(SEL).forEach(function (el) { if (!el.children.length) window.fzNumDir(el, el.textContent); });
+      document.querySelectorAll(SEL).forEach(function (el) {
+        /* بنلف النص بـ span اتجاهه شمال>يمين بدل ما نغيّر اتجاه العنصر نفسه، عشان محاذاته وفراغاته ما تتغير */
+        if (el.children.length === 1 && el.firstElementChild.classList.contains('fznw')) return;
+        if (el.children.length) return;
+        var t = el.textContent;
+        if (!numWord(t)) return;
+        var sp = document.createElement('span'); sp.className = 'fznw'; sp.dir = 'ltr'; sp.style.unicodeBidi = 'isolate'; sp.textContent = t.trim();
+        el.textContent = ''; el.appendChild(sp);
+      });
       busy = false;
     }
     new MutationObserver(function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; fix(); }); }).observe(document.body, { childList: true, subtree: true });
