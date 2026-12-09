@@ -1090,6 +1090,8 @@ window.__faz3aMain = function () {
       topup: A + '<path d="M138 14L66 92h50l-14 54 72-82h-50z"/><circle cx="40" cy="40" r="10"/><circle cx="204" cy="118" r="8"/>' + Z
     };
     var g = C.games || {}, gf = (C.gifts || []).slice().sort(function (x, y) { return x.v - y.v; }), pl = C.plans || [], sw = (C.software || []).length, tp = (C.topup || []).length;
+    function exCnt(cat) { var n = 0; extraList(cat).forEach(function (u) { n += (u.items || []).length; }); return n; }
+    sw += exCnt('software'); tp += exCnt('topup');
     var D = {
       games: { n: (g.pc || []).length + (g.ps5 || []).length + (g.ps4 || []).length, u: 'لعبة', c: ['PC', 'PS5', 'PS4'] },
       cards: { n: gf.length, u: 'فئة', c: [] },
@@ -1414,7 +1416,8 @@ window.__faz3aMain = function () {
     if ((t = e.target.closest('[data-cat]'))) { openCat(t.dataset.cat); return; }
     if ((t = e.target.closest('[data-open]'))) { e.preventDefault(); if (state.cat !== t.dataset.open) openCat(t.dataset.open); else $('#products').scrollIntoView({ behavior: 'smooth' }); return; }
     if ((t = e.target.closest('[data-sub]'))) {
-      state.sub[state.cat] = state.sub[state.cat] === t.dataset.sub ? null : t.dataset.sub; state.note = '';
+      if (state.sub[state.cat] === t.dataset.sub) return; /* الكبس على الخانة المختارة ما يعمل شي (كان يلغي التحديد ويعيد البناء فترمش الصفحة) */
+      state.sub[state.cat] = t.dataset.sub; state.note = '';
       /* تحديث بدون إعادة بناء الخانات: بتمنع وميض الصور وتخلي انتقال التحديد سلس */
       var panel = $('#panel'), oldSubs = panel.querySelector('.subs');
       if (!oldSubs) { render(); return; }
