@@ -43,7 +43,8 @@ img{max-width:100%}
 .tile:active{transform:scale(.985)}
 .t-games{grid-column:span 2;grid-row:span 2;min-height:330px;padding:32px;background:linear-gradient(180deg,rgba(255,255,255,.045),transparent 42%),radial-gradient(440px 300px at 0 100%,rgba(248,128,28,.24),transparent 70%),linear-gradient(160deg,#1F2226,var(--panel))}
 .t-cards{grid-column:span 2}
-.t-topup,.t-subs,.t-software{grid-column:span 2}
+.t-topup,.t-subs,.t-software,.t-x{grid-column:span 2}
+@media(max-width:860px){.t-x{grid-column:span 1}}
 .tile::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(145deg,rgba(255,176,102,.6),rgba(255,255,255,.05) 38%,rgba(255,255,255,.03) 62%,rgba(248,128,28,.42));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;z-index:2;transition:opacity .28s}
 .tile.on::before,.tile.soon::before{opacity:0}
 .tile::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.6px);background-size:18px 18px;-webkit-mask-image:radial-gradient(ellipse 70% 90% at 0 100%,#000,transparent 75%);mask-image:radial-gradient(ellipse 70% 90% at 0 100%,#000,transparent 75%);opacity:.7}
@@ -1084,9 +1085,17 @@ window.__faz3aMain = function () {
       software: { n: sw || '\u2014', u: sw ? 'برنامج' : 'قريباً', c: [] }
     };
     var arrow = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-    $('#tiles').innerHTML = ['games', 'cards', 'topup', 'subs', 'software'].map(function (k) {
-      var on = state.cat === k, d = D[k], soon = (k === 'software' && !sw) || (k === 'topup' && !tp);
-      return '<button type="button" class="tile t-' + k + (on ? ' on' : '') + (soon ? ' soon' : '') + '" data-cat="' + k + '" aria-pressed="' + on + '">' +
+    var CK = (C.custom || []).map(function (sc) {
+      var k = 'x_' + sc.id, cnt = 0;
+      (sc.subs || []).forEach(function (u) { cnt += (u.items || []).length; });
+      CATS[k] = { t: sc.title, d: sc.desc || '', n: 'اختار اللي بدك ياه.' };
+      D[k] = { n: cnt || '\u2014', u: cnt ? 'منتج' : 'قريباً', c: (sc.subs || []).slice(0, 3).map(function (u) { return u.title; }), soon: !cnt };
+      ART[k] = ART.cards;
+      return k;
+    });
+    $('#tiles').innerHTML = ['games', 'cards', 'topup', 'subs', 'software'].concat(CK).map(function (k) {
+      var on = state.cat === k, d = D[k], soon = (k === 'software' && !sw) || (k === 'topup' && !tp) || !!(d && d.soon);
+      return '<button type="button" class="tile t-' + k + (k.slice(0, 2) === 'x_' ? ' t-x' : '') + (on ? ' on' : '') + (soon ? ' soon' : '') + '" data-cat="' + k + '" aria-pressed="' + on + '">' +
         ART[k] +
         '<div class="te"><b class="tnum">' + d.n + '</b><small class="tun">' + d.u + '</small></div>' +
         '<div class="tx"><span>' + CATS[k].t + '</span><small class="td">' + CATS[k].d + '</small></div>' +
@@ -1134,7 +1143,7 @@ window.__faz3aMain = function () {
     };
     return '<div class="subs">' + items.map(function (i) {
       return '<button type="button" class="opt" data-sub="' + i.k + '" aria-pressed="' + (state.sub[key] === i.k) + '">' +
-        '<span class="opt-i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[i.k] || '') + '</svg></span>' +
+        '<span class="opt-i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[i.k] || IC.gift) + '</svg></span>' +
         '<span class="opt-t"><b dir="auto">' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
         '<span class="opt-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
         '</button>';
@@ -1156,10 +1165,10 @@ window.__faz3aMain = function () {
     return ((C.games || {})[k] || [])[i];
   }
   function openGame(key) {
-    var p = String(key).split(':'), g = detItem(p[0], +p[1]);
+    var p = String(key).split(':'), g = p[0] === 'cx' ? cxItem(p) : detItem(p[0], +p[1]);
     if (!g) return;
     var en = document.documentElement.lang === 'en', tag = g.tag || (p[0] === 'pc' ? 'PC' : p[0].toUpperCase());
-    var text = 'السلام عليكم، بدي اطلب ' + (g.gift || p[0] === 'soft' ? '' : 'لعبة ') + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
+    var text = 'السلام عليكم، بدي اطلب ' + (g.gift || p[0] === 'soft' || p[0] === 'cx' ? '' : 'لعبة ') + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
     var desc = (en && g.descEn) || g.desc || '', sub = (en && g.subEn) || g.sub || '';
     closeGame(true);
     var m = document.createElement('div'); m.className = 'gm'; m.id = 'gm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', g.name);
@@ -1236,7 +1245,8 @@ window.__faz3aMain = function () {
   }
   function panelGames() {
     var s = state.sub.games;
-    var h = subTabs([{ k: 'pc', t: 'ألعاب PC', d: 'كمبيوتر' }, { k: 'ps5', t: 'ألعاب PS5', d: 'PlayStation 5' }, { k: 'ps4', t: 'ألعاب PS4', d: 'PlayStation 4' }], 'games');
+    var h = subTabs([{ k: 'pc', t: 'ألعاب PC', d: 'كمبيوتر' }, { k: 'ps5', t: 'ألعاب PS5', d: 'PlayStation 5' }, { k: 'ps4', t: 'ألعاب PS4', d: 'PlayStation 4' }].concat(extraTabs('games')), 'games');
+    var ex = extraSub('games', s); if (ex) return h + extraItems(ex);
     if (!s) return h + '<div class="muted">اختار المنصة اللي بدك ألعابها.</div>';
     return h + sortBar() + '<div id="gamelist">' + gamesHtml(s) + '</div>';
   }
@@ -1247,7 +1257,8 @@ window.__faz3aMain = function () {
 
   function panelCards() {
     var s = state.sub.cards;
-    var h = subTabs([{ k: 'gift', t: 'PS Gift Card', d: 'الحساب الأمريكي · USD' }], 'cards');
+    var h = subTabs([{ k: 'gift', t: 'PS Gift Card', d: 'الحساب الأمريكي · USD' }].concat(extraTabs('cards')), 'cards');
+    var ex = extraSub('cards', s); if (ex) return h + extraItems(ex);
     if (!s) return h + '<div class="muted">اختار نوع البطاقة اللي بدك ياها.</div>';
     return h + '<div class="stack" style="gap:16px"><div><h3 class="ltr-r" style="font-size:24px">PSN Gift Card · United States</h3><p class="muted" style="margin:4px 0 0;font-size:15px">بطاقات PlayStation Network للحساب الأمريكي. اختار الفئة اللي بدك ياها.</p></div>' +
       '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">' + C.gifts.map(function (g, gi) {
@@ -1258,7 +1269,8 @@ window.__faz3aMain = function () {
 
   function panelSubs() {
     var s = state.sub.subs;
-    var h = subTabs([{ k: 'plus', t: 'PlayStation Plus', d: 'اشتراكات شهرية وسنوية' }], 'subs');
+    var h = subTabs([{ k: 'plus', t: 'PlayStation Plus', d: 'اشتراكات شهرية وسنوية' }].concat(extraTabs('subs')), 'subs');
+    var ex = extraSub('subs', s); if (ex) return h + extraItems(ex);
     if (!s) return h + '<div class="muted">اختار نوع الاشتراك اللي بدك ياه.</div>';
     var sel = state.sel;
     var tiers = C.plans.map(function (p, pi) {
@@ -1288,7 +1300,7 @@ window.__faz3aMain = function () {
       '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">' + tiers + '</div><div class="card summary">' + summary + '</div></div>';
   }
 
-  function panelSoftware() {
+  function panelSoftware0() {
     if (!C.software.length) return emptyMsg('البرامج والأدوات رح تنزل قريب. راسلنا على انستغرام واسأل عن اللي بدك ياه.');
     return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' + C.software.map(function (g, gi) {
       var text = 'السلام عليكم، بدي اطلب ' + g.name + ' بسعر ' + g.price + ' دينار.';
@@ -1297,7 +1309,7 @@ window.__faz3aMain = function () {
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
   }
 
-  function panelTopup() {
+  function panelTopup0() {
     var L = C.topup || [];
     if (!L.length) return emptyMsg('خدمة شحن الألعاب رح تنزل قريب. راسلنا على انستغرام واسأل عن اللعبة اللي بدك تشحنها.') + reqBox();
     return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' + L.map(function (g) {
@@ -1305,6 +1317,58 @@ window.__faz3aMain = function () {
       var media = g.img ? '<img src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy">' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.topup + '</svg></div>';
       return '<div class="card game' + (g.soldOut ? ' sold' : '') + '">' + media + '<div class="body"><div class="kicker">شحن ألعاب</div><div class="name">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '<div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
+  }
+
+  /* ---------- أقسام وخانات مضافة من لوحة التعديل ---------- */
+  function extraList(cat) { return (C.extra || {})[cat] || []; }
+  function extraTabs(cat) { return extraList(cat).map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || '') }; }); }
+  function extraSub(cat, k) {
+    if (!k) return null;
+    var L = extraList(cat);
+    for (var i = 0; i < L.length; i++) if ('e' + L[i].id === k) return { cat: cat, sub: L[i] };
+    return null;
+  }
+  function findSub(cat, sid) {
+    var L;
+    if (cat.slice(0, 2) === 'x_') {
+      var sc = (C.custom || []).filter(function (x) { return x.id === cat.slice(2); })[0];
+      L = sc ? (sc.subs || []) : [];
+    } else L = extraList(cat);
+    return L.filter(function (u) { return u.id === sid; })[0];
+  }
+  function cxItem(p) { var u = findSub(p[1], p[2]); return u && (u.items || [])[+p[3]]; }
+  function customCards(cat, sub) {
+    var L = sub.items || [];
+    if (!L.length) return emptyMsg('رح ينزل هون قريب. راسلنا على انستغرام واسأل عن اللي بدك ياه.');
+    return '<div class="grid ggrid">' + L.map(function (g, i) {
+      var text = 'السلام عليكم، بدي اطلب ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
+      var media = g.img ? '<div class="media"><img src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.cards + '</svg></div>';
+      return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-gd="cx:' + cat + ':' + sub.id + ':' + i + '" tabindex="0" role="button" aria-label="تفاصيل ' + esc(g.name) + '">' + media + '<div class="body">' + shareBtn(g) + '<div style="padding-inline-end:46px"><div class="name">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '</div><div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
+    }).join('') + '</div><div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
+  }
+  function extraItems(o) {
+    return '<div class="stack" style="gap:16px"><div><h3 style="font-size:24px">' + esc(o.sub.title) + '</h3>' + (o.sub.desc ? '<p class="muted" style="margin:4px 0 0;font-size:15px">' + esc(o.sub.desc) + '</p>' : '') + '</div>' + customCards(o.cat, o.sub) + '</div>';
+  }
+  function withExtras(cat, fn) {
+    if (!extraList(cat).length) return fn();
+    var s = state.sub[cat];
+    var h = subTabs([{ k: '_main', t: esc(CATS[cat].t), d: '' }].concat(extraTabs(cat)), cat);
+    var ex = extraSub(cat, s);
+    return h + (ex ? extraItems(ex) : fn());
+  }
+  function panelSoftware() { return withExtras('software', panelSoftware0); }
+  function panelTopup() { return withExtras('topup', panelTopup0); }
+  function panelCustom(cat) {
+    var sc = (C.custom || []).filter(function (x) { return 'x_' + x.id === cat; })[0];
+    if (!sc) return emptyMsg('القسم مش موجود.');
+    var subs = sc.subs || [];
+    if (!subs.length) return emptyMsg('رح ينزل هون قريب. راسلنا على انستغرام واسأل عن اللي بدك ياه.');
+    if (!state.sub[cat] && subs.length === 1) state.sub[cat] = 'e' + subs[0].id;
+    var k = state.sub[cat];
+    var h = subTabs(subs.map(function (u) { return { k: 'e' + u.id, t: esc(u.title), d: esc(u.desc || '') }; }), cat);
+    var u = subs.filter(function (x) { return 'e' + x.id === k; })[0];
+    if (!u) return h + '<div class="muted">اختار اللي بدك ياه.</div>';
+    return h + extraItems({ cat: cat, sub: u });
   }
 
   function render() {
@@ -1315,7 +1379,7 @@ window.__faz3aMain = function () {
     if (!state.cat) return;
     $('#catTitle').textContent = CATS[state.cat].t;
     $('#catNote').textContent = CATS[state.cat].n;
-    $('#panel').innerHTML = { games: panelGames, cards: panelCards, topup: panelTopup, subs: panelSubs, software: panelSoftware }[state.cat]();
+    $('#panel').innerHTML = ({ games: panelGames, cards: panelCards, topup: panelTopup, subs: panelSubs, software: panelSoftware }[state.cat] || function () { return panelCustom(state.cat); })();
   }
 
   document.addEventListener('click', function (e) {
@@ -1430,6 +1494,15 @@ window.__faz3aMain = function () {
       a.push({ tag: 'اشتراكات', name: 'PlayStation Plus ' + p.title, sub: 'اختار المدة والجهاز', pl: 'من ' + Math.min.apply(null, all) + ' د.أ', to: 'subs,plus,' + ix,
         hay: 'playstation plus ps plus اشتراك اشتراكات بلس ' + p.title });
     });
+    function addX(cat, tag, u) {
+      (u.items || []).forEach(function (g, ix) {
+        a.push({ to: cat + ',e' + u.id + ',' + ix, tag: tag, name: g.name, sub: g.sub || '', pl: g.soldOut ? 'نفذت الكمية' : g.price + ' د.أ',
+          text: 'السلام عليكم، بدي اطلب ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.',
+          hay: [g.name, g.sub, tag, u.title].join(' ') });
+      });
+    }
+    (C.custom || []).forEach(function (sc) { (sc.subs || []).forEach(function (u) { addX('x_' + sc.id, sc.title, u); }); });
+    Object.keys(C.extra || {}).forEach(function (cat) { extraList(cat).forEach(function (u) { addX(cat, u.title, u); }); });
     return a;
   }
   function searchRow(i) {
@@ -1831,7 +1904,7 @@ window.__faz3aMain = function () {
   'use strict';
   var D, tab = 'games', root, body, msgEl, saving = false;
   var PLAT = { pc: 'ألعاب PC', ps5: 'ألعاب PS5', ps4: 'ألعاب PS4' };
-  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['topup', 'شحن ألعاب'], ['soft', 'البرامج'], ['site', 'الموقع']];
+  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['topup', 'شحن ألعاب'], ['soft', 'البرامج'], ['custom', '＋ أقسام جديدة'], ['site', 'الموقع']];
   function h(tag, a, kids) {
     var e = document.createElement(tag);
     for (var k in (a || {})) {
@@ -2076,6 +2149,44 @@ window.__faz3aMain = function () {
       areaField('الوصف بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; })
     ];
   }
+  var openIds = {};
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function box(id, title, kids) {
+    var d = h('details', { class: 'adc' }, [h('summary', { text: title, style: 'cursor:pointer;font-weight:800;padding:6px 0' })].concat(kids));
+    if (openIds[id]) d.open = true;
+    d.addEventListener('toggle', function () { openIds[id] = d.open; });
+    return d;
+  }
+  function subEditor(sub, list, i) {
+    sub.items = sub.items || [];
+    var kids = [field('اسم الخانة', sub.title, function (v) { sub.title = v; }), field('وصف قصير (اختياري)', sub.desc, function (v) { sub.desc = v; })];
+    sub.items.forEach(function (g, ix) { kids.push(itemCard(sub.items, ix, false, true)); });
+    kids.push(addBtn('+ إضافة منتج داخل هذه الخانة', function () { sub.items.push({ name: '', sub: '', price: 0 }); openIds[sub.id] = true; render(); }));
+    kids.push(h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف الخانة بكل منتجاتها', onclick: askDel(function () { list.splice(i, 1); render(); }) })]));
+    return box(sub.id, '🗂 ' + (sub.title || 'خانة جديدة') + ' (' + sub.items.length + ')', kids);
+  }
+  function customTab() {
+    D.custom = D.custom || []; D.extra = D.extra || {};
+    var out = [h('div', { class: 'adh', text: 'أقسام جديدة بالصفحة الرئيسية' }), h('p', { class: 'adsub', text: 'كل قسم بيظهر كمربع بالصفحة الرئيسية، وجواته خانات (مثل PS Gift Card)، وجوا كل خانة منتجاتها.' })];
+    D.custom.forEach(function (sc, si) {
+      sc.subs = sc.subs || [];
+      var kids = [field('اسم القسم', sc.title, function (v) { sc.title = v; }), field('وصف قصير (اختياري)', sc.desc, function (v) { sc.desc = v; })];
+      sc.subs.forEach(function (u, ui) { kids.push(subEditor(u, sc.subs, ui)); });
+      kids.push(addBtn('+ إضافة خانة داخل القسم', function () { var u = { id: uid(), title: '', desc: '', items: [] }; sc.subs.push(u); openIds[sc.id] = true; openIds[u.id] = true; render(); }));
+      kids.push(h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف القسم كله', onclick: askDel(function () { D.custom.splice(si, 1); render(); }) })]));
+      out.push(box(sc.id, '📁 ' + (sc.title || 'قسم جديد') + ' (' + sc.subs.length + ' خانة)', kids));
+    });
+    out.push(addBtn('+ إضافة قسم جديد', function () { var sc = { id: uid(), title: '', desc: '', subs: [] }; D.custom.push(sc); openIds[sc.id] = true; render(); }));
+    out.push(h('div', { class: 'adh', text: 'خانات إضافية داخل الأقسام الحالية' }));
+    out.push(h('p', { class: 'adsub', text: 'ضيف خانة جديدة جنب خانات القسم الموجود (مثلاً خانة جديدة جنب PS Gift Card).' }));
+    [['games', 'الألعاب'], ['cards', 'بطاقات'], ['subs', 'اشتراكات'], ['software', 'برامج وأدوات'], ['topup', 'شحن ألعاب']].forEach(function (c) {
+      var L = D.extra[c[0]] = D.extra[c[0]] || [], kids = [];
+      L.forEach(function (u, ui) { kids.push(subEditor(u, L, ui)); });
+      kids.push(addBtn('+ إضافة خانة داخل ' + c[1], function () { var u = { id: uid(), title: '', desc: '', items: [] }; L.push(u); openIds['ex_' + c[0]] = true; openIds[u.id] = true; render(); }));
+      out.push(box('ex_' + c[0], '📂 ' + c[1] + ' (' + L.length + ')', kids));
+    });
+    return out;
+  }
   function cardsTab() {
     var out = [h('div', { class: 'adh', text: 'بطاقات PSN الأمريكية' }), h('p', { class: 'adsub', text: 'الفئة بالدولار والسعر بالدينار.' })];
     D.gifts.forEach(function (g, i) {
@@ -2223,7 +2334,7 @@ window.__faz3aMain = function () {
   function render() {
     var y = root.scrollTop;
     body.textContent = '';
-    (({ games: gamesTab, cards: cardsTab, plus: plusTab, topup: topupTab, soft: softTab, site: siteTab })[tab]()).forEach(function (n) { body.appendChild(n); });
+    (({ games: gamesTab, cards: cardsTab, plus: plusTab, topup: topupTab, soft: softTab, custom: customTab, site: siteTab })[tab]()).forEach(function (n) { body.appendChild(n); });
     Array.prototype.forEach.call(root.querySelectorAll('.adtab'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); });
     root.scrollTop = y;
   }
@@ -2240,6 +2351,13 @@ window.__faz3aMain = function () {
     ['pc', 'ps5', 'ps4'].forEach(function (k) { clean(D.games[k] = D.games[k] || []); });
     clean(D.software = D.software || []);
     clean(D.topup = D.topup || []);
+    D.custom = (D.custom || []).filter(function (sc) {
+      if (!String(sc.title || '').trim()) { droppedN++; return false; }
+      (sc.subs = sc.subs || []).forEach(function (u) { if (!String(u.title || '').trim()) u.title = 'بدون اسم'; clean(u.items = u.items || []); });
+      return true;
+    });
+    D.extra = D.extra || {};
+    Object.keys(D.extra).forEach(function (c) { (D.extra[c] = D.extra[c] || []).forEach(function (u) { if (!String(u.title || '').trim()) u.title = 'بدون اسم'; clean(u.items = u.items || []); }); });
     D.gifts.forEach(function (g) { g.price = n0(g.price); g.v = n0(g.v); });
     D.plans.forEach(function (p) { p.rows.forEach(function (r) { r.ps5 = n0(r.ps5); r.ps4 = n0(r.ps4); }); });
     return true;
