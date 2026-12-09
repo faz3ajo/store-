@@ -1295,10 +1295,22 @@ window.__faz3aMain = function () {
     var b = e.target.closest('[data-acct]'); if (!b) return;
     var p = b.getAttribute('data-acct').split('|');
     acctSel[p[0]] = p[1] === 'own' ? 'own' : 'store';
-    if (document.getElementById('gm')) { openGame(p[0]); return; }
-    var gl = document.getElementById('gamelist');
-    if (gl && state.sub.games) gl.innerHTML = gamesHtml(state.sub.games);
+    var gm = document.getElementById('gm');
+    if (gm && gm.contains(b)) acctRefresh(gm, p[0], true);
+    var card = document.querySelector('#gamelist [data-gd="' + p[0] + '"]');
+    if (card) acctRefresh(card, p[0], false);
   });
+  function acctRefresh(scope, key, big) {
+    var q = key.split(':'), g = detItem(q[0], +q[1]); if (!g) return;
+    var m = acctMode(key), gv = acctView(g, m), text = acctText(gv, g, m), cls = big ? '' : 'sm';
+    Array.prototype.forEach.call(scope.querySelectorAll('[data-acct]'), function (x) {
+      var on = x.getAttribute('data-acct') === key + '|' + m;
+      x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on));
+    });
+    var hint = scope.querySelector('.achint'); if (hint) hint.textContent = acctCfg()[m + 'Hint'];
+    var buy = scope.querySelector('.buy');
+    if (buy) buy.innerHTML = priceHtml(gv) + (g.soldOut ? soldBtn(cls, text) : orderBtn('اطلب', text, cls));
+  }
 
   function gameCards(list, tag) {
     if (!list.length) return emptyMsg('ألعاب ' + tag + ' رح تنزل قريب. راسلنا على انستغرام واسأل عن اللعبة اللي بدك ياها.');
@@ -2220,9 +2232,8 @@ window.__faz3aMain = function () {
       withDet ? areaField('تفاصيل المنتج (بتظهر لما الزبون يكبس عليه)', g.desc, function (v) { if (v) g.desc = v; else delete g.desc; }) : null,
       withDet ? areaField('التفاصيل بالإنجليزي (اختياري)', g.descEn, function (v) { if (v) g.descEn = v; else delete g.descEn; }) : null,
       withTag ? field('النوع / المتجر (مثال: PC · Steam)', g.tag, function (v) { g.tag = v; }) : null,
-      field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
+      (list === D.games.ps5 || list === D.games.ps4) ? psPrices(g) : field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
       oldField(g),
-      (list === D.games.ps5 || list === D.games.ps4) ? acctFields(g) : null,
       soldRow(g),
       h('div', { class: 'adacts' }, [
         h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
@@ -2243,13 +2254,14 @@ window.__faz3aMain = function () {
     return card;
   }
   function addBtn(text, fn) { return h('button', { type: 'button', class: 'adbtn pr', text: text, onclick: fn }); }
-  function acctFields(g) {
+  function psPrices(g) {
     var c = h('input', { type: 'checkbox' }); c.checked = !!g.noAcct;
     c.addEventListener('change', function () { if (c.checked) g.noAcct = true; else delete g.noAcct; });
-    return h('div', { class: 'adc', style: 'margin:6px 0' }, [
-      h('div', { class: 'adsub', text: 'خيار الحساب (حساب المتجر / حسابك)' }),
-      field('السعر على حسابك (د.أ) — اتركه فاضي لنفس سعر حساب المتجر', g.ownPrice, function (v) { if (v === '' || !(v > 0)) delete g.ownPrice; else g.ownPrice = v; }, true),
-      field('السعر القديم على حسابك (اختياري)', g.ownOld, function (v) { if (v === '' || !(v > 0)) delete g.ownOld; else g.ownOld = v; }, true),
+    return h('div', {}, [
+      h('div', { class: 'adrow' }, [
+        field('السعر (د.أ) — حساب المتجر', g.price, function (v) { g.price = v; }, true),
+        field('سعر حسابك (د.أ)', g.ownPrice, function (v) { if (v === '' || !(v > 0)) delete g.ownPrice; else g.ownPrice = v; }, true)
+      ]),
       h('label', { class: 'adchk' }, [c, h('span', { text: 'بدون خيار الحساب لهذه اللعبة' })])
     ]);
   }
@@ -2262,9 +2274,9 @@ window.__faz3aMain = function () {
       var inp = f.querySelector('input,textarea'); if (inp) inp.placeholder = ph;
       return f;
     }
-    return [
-      h('div', { class: 'adh', text: 'خيار الحساب في ألعاب PS5 و PS4' }),
-      h('p', { class: 'adsub', text: 'بيظهر للزبون بكل لعبة PS: يلعب على حساب المتجر أو على حسابه. الخانة الفاضية = النص الافتراضي. سعر "حسابك" بتحطه داخل كل لعبة.' }),
+    return [h('details', { style: 'margin-top:18px' }, [
+      h('summary', { text: '⚙️ إعدادات خيار الحساب (أسماء الأزرار والشرح)', style: 'cursor:pointer;padding:10px 0;font-weight:700' }),
+      h('p', { class: 'adsub', text: 'الخانة الفاضية = النص الافتراضي. أسعار "حسابك" و"حساب المتجر" بتحطها داخل كل لعبة.' }),
       h('div', { class: 'adc' }, [
         h('label', { class: 'adchk' }, [on, h('span', { text: 'تفعيل الخيار' })]),
         tx('عنوان الخيار', 'title', 'اختار طريقة اللعب'),
@@ -2273,18 +2285,21 @@ window.__faz3aMain = function () {
         tx('اسم الخيار الثاني', 'own', 'حسابك'),
         tx('شرح الخيار الثاني', 'ownHint', 'بتلعب اللعبة على حسابك الشخصي...', true)
       ])
-    ];
+    ])];
   }
+  var gTab = 'ps5';
   function gamesTab() {
-    var out = acctAdmin();
-    ['pc', 'ps5', 'ps4'].forEach(function (k) {
-      var list = D.games[k] = D.games[k] || [];
-      out.push(h('div', { class: 'adh', text: PLAT[k] + ' (' + list.length + ')' }));
-      out.push(tabImgRow(k, PLAT[k]));
-      list.forEach(function (g, i) { out.push(itemCard(list, i, true)); });
-      out.push(addBtn('+ إضافة لعبة ' + k.toUpperCase(), function () { list.push({ name: '', sub: '', tag: k === 'pc' ? 'PC · Steam' : '', price: 0 }); render(); }));
-    });
-    return withExtraBlock(out, 'games', 'الألعاب');
+    var out = [];
+    out.push(h('div', { class: 'adacts', style: 'flex-wrap:wrap;gap:8px;margin:4px 0 10px' }, ['pc', 'ps5', 'ps4'].map(function (k) {
+      var n = (D.games[k] = D.games[k] || []).length;
+      return h('button', { type: 'button', class: 'adbtn', text: PLAT[k] + ' (' + n + ')', 'aria-pressed': String(gTab === k),
+        style: gTab === k ? 'background:var(--accent);color:#0B0D10;font-weight:700' : '', onclick: function () { gTab = k; render(); } });
+    })));
+    var k = gTab, list = D.games[k];
+    out.push(addBtn('+ إضافة لعبة ' + PLAT[k].replace('ألعاب ', ''), function () { list.unshift({ name: '', sub: '', tag: k === 'pc' ? 'PC · Steam' : '', price: 0 }); render(); }));
+    out.push(tabImgRow(k, PLAT[k]));
+    list.forEach(function (g, i) { out.push(itemCard(list, i, true)); });
+    return withExtraBlock(out, 'games', 'الألعاب').concat(acctAdmin());
   }
   function topupTab() {
     D.topup = D.topup || [];
