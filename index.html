@@ -1369,15 +1369,20 @@ window.__faz3aMain = function () {
   function extraItems(o) {
     return '<div class="stack" style="gap:16px"><div><h3 style="font-size:24px">' + esc(o.sub.title) + '</h3>' + (o.sub.desc ? '<p class="muted" style="margin:4px 0 0;font-size:15px">' + esc(o.sub.desc) + '</p>' : '') + '</div>' + customCards(o.cat, o.sub) + '</div>';
   }
-  function withExtras(cat, fn) {
+  function withExtras(cat, fn, hasMain) {
     if (!extraList(cat).length) return fn();
+    var tabs = extraTabs(cat);
+    /* إذا الخانة الأساسية فاضية (بدون منتجات) منخبيها وبنفتح أول خانة مضافة، بدل رسالة "قريباً" */
+    if (!hasMain) {
+      if (!extraSub(cat, state.sub[cat])) state.sub[cat] = tabs[0].k;
+    } else tabs = [{ k: '_main', t: esc(CATS[cat].t), d: '' }].concat(tabs);
     var s = state.sub[cat];
-    var h = subTabs([{ k: '_main', t: esc(CATS[cat].t), d: '' }].concat(extraTabs(cat)), cat);
+    var h = subTabs(tabs, cat);
     var ex = extraSub(cat, s);
     return h + (ex ? extraItems(ex) : fn());
   }
-  function panelSoftware() { return withExtras('software', panelSoftware0); }
-  function panelTopup() { return withExtras('topup', panelTopup0); }
+  function panelSoftware() { return withExtras('software', panelSoftware0, !!(C.software || []).length); }
+  function panelTopup() { return withExtras('topup', panelTopup0, !!(C.topup || []).length); }
   function panelCustom(cat) {
     var sc = (C.custom || []).filter(function (x) { return 'x_' + x.id === cat; })[0];
     if (!sc) return emptyMsg('القسم مش موجود.');
@@ -1408,7 +1413,24 @@ window.__faz3aMain = function () {
     if ((t = e.target.closest('[data-plat]'))) { openCat('games'); state.sub.games = t.dataset.plat; render(); return; }
     if ((t = e.target.closest('[data-cat]'))) { openCat(t.dataset.cat); return; }
     if ((t = e.target.closest('[data-open]'))) { e.preventDefault(); if (state.cat !== t.dataset.open) openCat(t.dataset.open); else $('#products').scrollIntoView({ behavior: 'smooth' }); return; }
-    if ((t = e.target.closest('[data-sub]'))) { state.sub[state.cat] = state.sub[state.cat] === t.dataset.sub ? null : t.dataset.sub; state.note = ''; render(); return; }
+    if ((t = e.target.closest('[data-sub]'))) {
+      state.sub[state.cat] = state.sub[state.cat] === t.dataset.sub ? null : t.dataset.sub; state.note = '';
+      /* تحديث بدون إعادة بناء الخانات: بتمنع وميض الصور وتخلي انتقال التحديد سلس */
+      var panel = $('#panel'), oldSubs = panel.querySelector('.subs');
+      if (!oldSubs) { render(); return; }
+      var y0 = window.scrollY;
+      renderTiles();
+      var tmp = document.createElement('div');
+      tmp.innerHTML = ({ games: panelGames, cards: panelCards, topup: panelTopup, subs: panelSubs, software: panelSoftware }[state.cat] || function () { return panelCustom(state.cat); })();
+      var newSubs = tmp.querySelector('.subs');
+      if (!newSubs || newSubs.children.length !== oldSubs.children.length) { panel.innerHTML = tmp.innerHTML; window.scrollTo({ top: y0, behavior: 'instant' }); return; }
+      Array.prototype.forEach.call(newSubs.children, function (nb, i) { oldSubs.children[i].setAttribute('aria-pressed', nb.getAttribute('aria-pressed')); });
+      newSubs.remove();
+      Array.prototype.slice.call(panel.children).forEach(function (c) { if (c !== oldSubs) c.remove(); });
+      while (tmp.firstChild) panel.appendChild(tmp.firstChild);
+      window.scrollTo({ top: y0, behavior: 'instant' });
+      return;
+    }
     if ((t = e.target.closest('[data-pick]'))) { var p = t.dataset.pick.split(','); state.sel = { pi: +p[0], ri: +p[1], plat: p[2] }; state.note = ''; render(); return; }
     if (!e.target.closest('.sortdd')) closeSortMenu();
     if ((t = e.target.closest('[data-sortmenu]'))) {
