@@ -113,7 +113,7 @@ img{max-width:100%}
 .opt-i{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(248,128,28,.12);transition:background .18s}
 .opt-i svg{stroke:var(--accent);transition:stroke .18s}
 .opt-t{display:flex;flex-direction:column;min-width:0;line-height:1.35}
-.opt-t b{font:800 17px/1.3 'Cairo',sans-serif;unicode-bidi:plaintext}
+.opt-t b{font:800 17px/1.3 'Cairo',sans-serif}
 .opt-t small{color:var(--mute);font-size:13px}
 .opt-c{margin-inline-start:auto;flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;transition:all .18s}
 .opt-c svg{opacity:0;stroke:var(--ink);transition:opacity .18s}
@@ -468,7 +468,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .gmm{position:relative;background:#0c0d0f}.gmm img{display:block;width:100%;height:auto;max-height:62vh;object-fit:cover}
 .gmm .chip{position:absolute;bottom:12px;inset-inline-end:12px;direction:ltr;padding:5px 12px;border-radius:999px;font:700 12.5px 'Cairo',sans-serif;color:var(--text);background:rgba(9,9,10,.72);border:1px solid var(--line2)}
 .gmb{padding:20px;display:flex;flex-direction:column;gap:12px}
-.gmb h3{font-size:24px;line-height:1.3;direction:ltr;text-align:right;unicode-bidi:plaintext}
+.gmb h3{font-size:24px;line-height:1.3;text-align:start}
 .gmd{margin:0;color:var(--text);opacity:.88;font-size:16px;line-height:1.85;white-space:pre-line}
 .gmb .buy{padding-top:8px;border-top:1px solid var(--line)}
 .gmb .sharebtn{position:static;flex:none}
@@ -1124,6 +1124,29 @@ window.__faz3aMain = function () {
         '<div class="tbt"><div class="tch">' + d.c.map(function (c) { return '<em>' + esc(c) + '</em>'; }).join('') + '</div><i class="tar">' + arrow + '</i></div></button>';
     }).join('');
   }
+
+  /* ترتيب الأرقام مع الكلمات: كل رقم بيصير معزول، فالكلمة بتجي على يمينه (حسب اتجاه الصفحة) حتى لو الكلمة إنجليزي */
+  (function () {
+    var SEL = '.name, .opt-t b, .opt-t small, .gmb h3, .cpn b, .sn b, .sn small, .game .muted', busy = false, raf = 0;
+    function fix() {
+      if (busy) return; busy = true;
+      document.querySelectorAll(SEL).forEach(function (el) {
+        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, list = [];
+        while ((n = w.nextNode())) if (/\d/.test(n.nodeValue) && !(n.parentNode.nodeName === 'BDI')) list.push(n);
+        list.forEach(function (t) {
+          var parts = t.nodeValue.split(/(\d+(?:[.,:]\d+)*)/), f = document.createDocumentFragment();
+          parts.forEach(function (p, i) {
+            if (!p) return;
+            if (i % 2) { var b = document.createElement('bdi'); b.textContent = p; f.appendChild(b); } else f.appendChild(document.createTextNode(p));
+          });
+          t.parentNode.replaceChild(f, t);
+        });
+      });
+      busy = false;
+    }
+    new MutationObserver(function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; fix(); }); }).observe(document.body, { childList: true, subtree: true });
+    fix();
+  })();
   function openCat(k) {
     if (state.cat === k) { goHome(); return; }
     enterCat();
@@ -1168,12 +1191,12 @@ window.__faz3aMain = function () {
       var im = i.img || TI[i.k === '_main' ? 'main_' + key : i.k];
       if (im) return '<button type="button" class="opt hasimg" data-sub="' + i.k + '" aria-pressed="' + (state.sub[key] === i.k) + '">' +
         '<span class="opt-m"><img src="' + esc(im) + '" alt="" loading="lazy" decoding="async"></span>' +
-        '<span class="opt-t"><b dir="auto">' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
+        '<span class="opt-t"><b>' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
         '<span class="opt-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
         '</button>';
       return '<button type="button" class="opt" data-sub="' + i.k + '" aria-pressed="' + (state.sub[key] === i.k) + '">' +
         '<span class="opt-i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[i.k] || IC.gift) + '</svg></span>' +
-        '<span class="opt-t"><b dir="auto">' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
+        '<span class="opt-t"><b>' + i.t + '</b>' + (i.d ? '<small>' + i.d + '</small>' : '') + '</span>' +
         '<span class="opt-c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' +
         '</button>';
     }).join('') + '</div>';
@@ -1559,7 +1582,7 @@ window.__faz3aMain = function () {
   }
   function searchRow(i) {
     
-    return '<button type="button" class="sri" data-goto="' + i.to + '"><span class="sn"><b dir="auto">' + esc(i.name) + '</b>' + (i.sub ? '<small>' + esc(i.sub) + '</small>' : '') + '</span><span class="sp">' + esc(i.pl) + '</span></button>';
+    return '<button type="button" class="sri" data-goto="' + i.to + '"><span class="sn"><b>' + esc(i.name) + '</b>' + (i.sub ? '<small>' + esc(i.sub) + '</small>' : '') + '</span><span class="sp">' + esc(i.pl) + '</span></button>';
   }
   /* ---------- بحث ذكي: عربي/إنجليزي ---------- */
   var ALIAS = {
@@ -1659,7 +1682,7 @@ window.__faz3aMain = function () {
     var b = $('#cpbody');
     if (!cart.length) { b.innerHTML = '<div class="empty">السلة فاضية.<br>اختار منتجاتك وضيفها بزر +</div><button type="button" class="btn" id="cpshop" style="margin-top:20px">تصفّح المنتجات</button>'; return; }
     b.innerHTML = '<div class="stack" style="gap:12px">' + cart.map(function (i, k) {
-      return '<div class="card cpi"><div class="cpn"><b dir="auto">' + esc(i.name) + '</b><span class="muted">' + i.price + ' د.أ للواحد</span></div><div class="cpq"><button type="button" data-q="' + k + ',-1" aria-label="أنقص">−</button><span>' + i.qty + '</span><button type="button" data-q="' + k + ',1" aria-label="زيادة">+</button></div><div class="price">' + fmt(i.price * i.qty) + ' د.أ</div><button type="button" class="cpx" data-rm="' + k + '" aria-label="حذف">×</button></div>';
+      return '<div class="card cpi"><div class="cpn"><b>' + esc(i.name) + '</b><span class="muted">' + i.price + ' د.أ للواحد</span></div><div class="cpq"><button type="button" data-q="' + k + ',-1" aria-label="أنقص">−</button><span>' + i.qty + '</span><button type="button" data-q="' + k + ',1" aria-label="زيادة">+</button></div><div class="price">' + fmt(i.price * i.qty) + ' د.أ</div><button type="button" class="cpx" data-rm="' + k + '" aria-label="حذف">×</button></div>';
     }).join('') + '</div><div class="card cps"><div class="cpr"><span>عدد المنتجات</span><b>' + cartCount() + '</b></div><div class="cpr big"><span>المجموع</span><b class="price">' + cartTotal() + ' د.أ</b></div><a class="btn" href="' + IG + '" target="_blank" rel="noopener" data-copy="' + esc($('#csend').getAttribute('data-copy')) + '">أرسل الطلب على انستغرام</a><div class="muted" style="font-size:14px;text-align:center">بننسخ طلبك لما تضغط، وبس الصقه بمحادثة انستغرام وابعته.</div><div class="notice" style="font-size:15px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F8801C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg><div><b>طرق الدفع</b>كليك (CliQ) أو كاش. الدفع كاش بكون مع رسوم توصيل، وبنحكيلك قيمتها قبل التأكيد.</div></div><button type="button" class="btn-ghost" id="cpclear">تفريغ السلة</button></div>';
   }
   $('#hc').addEventListener('click', function () {
