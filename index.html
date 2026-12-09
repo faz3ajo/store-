@@ -451,6 +451,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .game .chip{top:8px;inset-inline-start:8px;font-size:11px;padding:3px 9px}
 .card.sold::before{top:8px;inset-inline-end:8px;font-size:11px;padding:3px 9px}
 }
+/* خانات الأقسام بنفس حجم كروت الألعاب: نفس الأعمدة ونفس العرض */
+.subs{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px;justify-content:stretch;align-items:stretch}
+.subs .opt{aspect-ratio:auto;width:100%;min-width:0;min-height:200px}
+.subs .opt.hasimg{min-height:0}
+@media(max-width:640px){.subs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.subs .opt{min-height:170px}.subs .opt.hasimg{min-height:0}}
 [data-gd]{cursor:pointer}.gmm .gcard{border-radius:0;width:100%}
 .gm{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .22s}
 .gm.open{opacity:1}
