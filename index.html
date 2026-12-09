@@ -1831,7 +1831,7 @@ window.__faz3aMain = function () {
   'use strict';
   var D, tab = 'games', root, body, msgEl, saving = false;
   var PLAT = { pc: 'ألعاب PC', ps5: 'ألعاب PS5', ps4: 'ألعاب PS4' };
-  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['soft', 'البرامج'], ['site', 'الموقع']];
+  var TABS = [['games', 'الألعاب'], ['cards', 'بطاقات PSN'], ['plus', 'PlayStation Plus'], ['topup', 'شحن ألعاب'], ['soft', 'البرامج'], ['site', 'الموقع']];
   function h(tag, a, kids) {
     var e = document.createElement(tag);
     for (var k in (a || {})) {
@@ -2050,6 +2050,13 @@ window.__faz3aMain = function () {
     });
     return out;
   }
+  function topupTab() {
+    D.topup = D.topup || [];
+    var out = [h('div', { class: 'adh', text: 'شحن ألعاب (' + D.topup.length + ')' })];
+    D.topup.forEach(function (g, i) { out.push(itemCard(D.topup, i, false, false)); });
+    out.push(addBtn('+ إضافة خيار شحن', function () { D.topup.push({ name: '', sub: '', price: 0 }); render(); }));
+    return out;
+  }
   function softTab() {
     var out = [h('div', { class: 'adh', text: 'البرامج والأدوات (' + D.software.length + ')' })];
     D.software.forEach(function (g, i) { out.push(itemCard(D.software, i, false, true)); });
@@ -2216,7 +2223,7 @@ window.__faz3aMain = function () {
   function render() {
     var y = root.scrollTop;
     body.textContent = '';
-    (({ games: gamesTab, cards: cardsTab, plus: plusTab, soft: softTab, site: siteTab })[tab]()).forEach(function (n) { body.appendChild(n); });
+    (({ games: gamesTab, cards: cardsTab, plus: plusTab, topup: topupTab, soft: softTab, site: siteTab })[tab]()).forEach(function (n) { body.appendChild(n); });
     Array.prototype.forEach.call(root.querySelectorAll('.adtab'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === tab)); });
     root.scrollTop = y;
   }
@@ -2232,6 +2239,7 @@ window.__faz3aMain = function () {
     }
     ['pc', 'ps5', 'ps4'].forEach(function (k) { clean(D.games[k] = D.games[k] || []); });
     clean(D.software = D.software || []);
+    clean(D.topup = D.topup || []);
     D.gifts.forEach(function (g) { g.price = n0(g.price); g.v = n0(g.v); });
     D.plans.forEach(function (p) { p.rows.forEach(function (r) { r.ps5 = n0(r.ps5); r.ps4 = n0(r.ps4); }); });
     return true;
