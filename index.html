@@ -2142,20 +2142,20 @@ window.__faz3aMain = function () {
       list.forEach(function (g, i) { out.push(itemCard(list, i, true)); });
       out.push(addBtn('+ إضافة لعبة ' + k.toUpperCase(), function () { list.push({ name: '', sub: '', tag: k === 'pc' ? 'PC · Steam' : '', price: 0 }); render(); }));
     });
-    return out;
+    return withExtraBlock(out, 'games', 'الألعاب');
   }
   function topupTab() {
     D.topup = D.topup || [];
     var out = [h('div', { class: 'adh', text: 'شحن ألعاب (' + D.topup.length + ')' }), tabImgRow('main_topup', 'شحن ألعاب')];
     D.topup.forEach(function (g, i) { out.push(itemCard(D.topup, i, false, false)); });
     out.push(addBtn('+ إضافة خيار شحن', function () { D.topup.push({ name: '', sub: '', price: 0 }); render(); }));
-    return out;
+    return withExtraBlock(out, 'topup', 'شحن الألعاب');
   }
   function softTab() {
     var out = [h('div', { class: 'adh', text: 'البرامج والأدوات (' + D.software.length + ')' }), tabImgRow('main_software', 'برامج وأدوات')];
     D.software.forEach(function (g, i) { out.push(itemCard(D.software, i, false, true)); });
     out.push(addBtn('+ إضافة برنامج', function () { D.software.push({ name: '', sub: '', price: 0 }); render(); }));
-    return out;
+    return withExtraBlock(out, 'software', 'البرامج');
   }
   function detKids(g) {
     return [
@@ -2197,6 +2197,16 @@ window.__faz3aMain = function () {
     kids.push(h('div', { class: 'adacts' }, [h('button', { type: 'button', class: 'adbtn dg', text: 'حذف الخانة بكل منتجاتها', onclick: askDel(function () { list.splice(i, 1); render(); }) })]));
     return box(sub.id, '🗂 ' + (sub.title || 'خانة جديدة') + ' (' + sub.items.length + ')', kids);
   }
+  function extraBlock(cat, label) {
+    D.extra = D.extra || {};
+    var L = D.extra[cat] = D.extra[cat] || [], out = [];
+    out.push(h('div', { class: 'adh', text: 'خانات إضافية داخل ' + label + ' (' + L.length + ')' }));
+    out.push(h('p', { class: 'adsub', text: 'الخانات اللي ضفتها جنب الأساسية (مثل بطاقات إماراتية). عدّل منتجاتها من هون.' }));
+    L.forEach(function (u, ui) { out.push(subEditor(u, L, ui)); });
+    out.push(addBtn('+ إضافة خانة داخل ' + label, function () { var u = { id: uid(), title: '', desc: '', items: [] }; L.push(u); openIds[u.id] = true; render(); }));
+    return out;
+  }
+  function withExtraBlock(out, cat, label) { return out.concat(extraBlock(cat, label)); }
   function customTab() {
     D.custom = D.custom || []; D.extra = D.extra || {};
     var out = [h('div', { class: 'adh', text: 'أقسام جديدة بالصفحة الرئيسية' }), h('p', { class: 'adsub', text: 'كل قسم بيظهر كمربع بالصفحة الرئيسية، وجواته خانات (مثل PS Gift Card)، وجوا كل خانة منتجاتها.' })];
@@ -2230,7 +2240,7 @@ window.__faz3aMain = function () {
       ].concat(detKids(g))), function (d) { g.img2 = d; render(); }));
     });
     out.push(addBtn('+ إضافة فئة', function () { D.gifts.push({ v: 0, price: 0 }); render(); }));
-    return out;
+    return withExtraBlock(out, 'cards', 'البطاقات');
   }
   function plusTab() {
     var out = [h('div', { class: 'adh', text: 'اشتراكات PlayStation Plus' }), tabImgRow('plus', 'PlayStation Plus'), h('p', { class: 'adsub', text: 'الأسعار بالدينار الأردني.' })];
@@ -2244,7 +2254,7 @@ window.__faz3aMain = function () {
       detKids(p).forEach(function (k) { kids.push(k); });
       out.push(dz(h('div', { class: 'adc' }, kids), function (d) { p.img2 = d; render(); }));
     });
-    return out;
+    return withExtraBlock(out, 'subs', 'الاشتراكات');
   }
 
   var SITE = window.__faz3aSite, openG = {};
