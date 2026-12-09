@@ -458,7 +458,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .subs .opt{aspect-ratio:auto;width:100%;min-width:0;min-height:200px}
 .subs .opt.hasimg{min-height:0}
 @media(max-width:640px){.subs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.subs .opt{min-height:170px}.subs .opt.hasimg{min-height:0}}
-[data-gd]{cursor:pointer}.gmm .gcard{border-radius:0;width:100%}
+[data-gd]{cursor:pointer}.acct{display:flex;gap:4px;margin:10px 0 2px;padding:3px;border-radius:12px;background:rgba(127,127,127,.16)}.acct .ac{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;padding:7px 6px;border-radius:9px;cursor:pointer;opacity:.7;white-space:nowrap;transition:background .2s,opacity .2s}.acct .ac.on{background:var(--accent);color:#0B0D10;opacity:1}.acct.big{margin:14px 0 4px}.acct.big .ac{font-size:15px;padding:11px 8px}.actitle{font-size:13px;color:var(--mute);margin:14px 0 -6px}.achint{font-size:13.5px;color:var(--mute);margin:8px 0 6px;line-height:1.8}.gmm .gcard{border-radius:0;width:100%}
 .gm{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .22s}
 .gm.open{opacity:1}
 .gmc{position:relative;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel2);border:1px solid var(--line2);border-radius:22px 22px 0 0;transform:translateY(24px);transition:transform .25s cubic-bezier(.2,.7,.2,1);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1222,6 +1222,8 @@ window.__faz3aMain = function () {
     if (!g) return;
     var en = document.documentElement.lang === 'en', tag = g.tag || (p[0] === 'pc' ? 'PC' : p[0].toUpperCase());
     var text = 'السلام عليكم، بدي اطلب ' + (g.gift || p[0] === 'soft' || p[0] === 'cx' ? '' : 'لعبة ') + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
+    var AO = (p[0] === 'ps5' || p[0] === 'ps4') && acctOn(g, p[0]), AV = g;
+    if (AO) { var AM = acctMode(String(key)); AV = acctView(g, AM); text = acctText(AV, g, AM); }
     var desc = (en && g.descEn) || g.desc || '', sub = (en && g.subEn) || g.sub || '';
     closeGame(true);
     var m = document.createElement('div'); m.className = 'gm'; m.id = 'gm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', g.name);
@@ -1229,7 +1231,7 @@ window.__faz3aMain = function () {
       ((g.img2 || g.img) ? '<div class="gmm"><img' + '' + ' src="' + esc(g.img2 || g.img) + '" alt="' + esc(g.name) + '"></div>' : g.gift ? '<div class="gmm"><div class="gcard"><div class="v">' + g.v + ' $</div><div class="u">USA</div></div></div>' : '') +
       '<div class="gmb"><h3>' + esc(g.name) + '</h3>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') +
       (desc ? '<p class="gmd">' + esc(desc) + '</p>' : '') +
-      (g.plan ? '' : '<div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('', text) : orderBtn('اطلب', text, '')) + '</div><div class="gmf">' + shareBtn(g) + '</div>') + '</div></div>';
+      (g.plan ? '' : (AO ? acctChips(String(key), true) : '') + '<div class="buy">' + priceHtml(AV) + (g.soldOut ? soldBtn('', text) : orderBtn('اطلب', text, '')) + '</div><div class="gmf">' + shareBtn(g) + '</div>') + '</div></div>';
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-gclose]')) closeGame(); });
     document.body.appendChild(m); document.documentElement.classList.add('gmo');
     requestAnimationFrame(function () { m.classList.add('open'); });
@@ -1250,12 +1252,61 @@ window.__faz3aMain = function () {
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-gd]')) { e.preventDefault(); openGame(e.target.getAttribute('data-gd')); }
   });
 
+  /* ---------- خيار الحساب: حساب المتجر / حسابك (ألعاب PS5 و PS4) ---------- */
+  var ACCT_D = {
+    title: 'اختار طريقة اللعب',
+    store: 'حساب المتجر',
+    storeHint: 'بتلعب اللعبة على حساب المتجر. بنسلّمك بيانات الحساب بعد تأكيد الدفع.',
+    own: 'حسابك',
+    ownHint: 'بتلعب اللعبة على حسابك الشخصي. بنحكيلك على الخطوات بعد تأكيد الطلب.'
+  };
+  var acctSel = {};
+  function acctCfg() {
+    var a = C.acct || {}, o = {};
+    Object.keys(ACCT_D).forEach(function (k) { o[k] = (a[k] != null && String(a[k]).trim()) ? String(a[k]).trim() : ACCT_D[k]; });
+    o.on = a.on !== false;
+    return o;
+  }
+  function acctOn(g, plat) { return (plat === 'ps5' || plat === 'ps4') && acctCfg().on && !g.noAcct; }
+  function acctMode(key) { return acctSel[key] === 'own' ? 'own' : 'store'; }
+  function acctView(g, m) {
+    if (m !== 'own') return g;
+    var v = Object.assign({}, g);
+    if (+g.ownPrice > 0) {
+      v.price = +g.ownPrice;
+      if (+g.ownOld > v.price) v.oldPrice = +g.ownOld; else delete v.oldPrice;
+    }
+    return v;
+  }
+  function acctText(v, g, m) {
+    var c = acctCfg();
+    return 'السلام عليكم، بدي اطلب لعبة ' + (g.orderAs || g.name) + ' (' + (m === 'own' ? c.own : c.store) + ') بسعر ' + v.price + ' دينار.';
+  }
+  function acctChips(key, big) {
+    var c = acctCfg(), m = acctMode(key);
+    return (big ? '<div class="actitle">' + esc(c.title) + '</div>' : '') +
+      '<div class="acct' + (big ? ' big' : '') + '" role="group" aria-label="' + esc(c.title) + '">' +
+      ['store', 'own'].map(function (k) {
+        return '<button type="button" class="ac' + (m === k ? ' on' : '') + '" data-acct="' + key + '|' + k + '" aria-pressed="' + (m === k) + '">' + esc(c[k]) + '</button>';
+      }).join('') + '</div>' +
+      (big ? '<div class="achint">' + esc(c[m + 'Hint']) + '</div>' : '');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-acct]'); if (!b) return;
+    var p = b.getAttribute('data-acct').split('|');
+    acctSel[p[0]] = p[1] === 'own' ? 'own' : 'store';
+    if (document.getElementById('gm')) { openGame(p[0]); return; }
+    var gl = document.getElementById('gamelist');
+    if (gl && state.sub.games) gl.innerHTML = gamesHtml(state.sub.games);
+  });
+
   function gameCards(list, tag) {
     if (!list.length) return emptyMsg('ألعاب ' + tag + ' رح تنزل قريب. راسلنا على انستغرام واسأل عن اللعبة اللي بدك ياها.');
     return '<div class="grid ggrid">' + list.map(function (g) {
-      var text = 'السلام عليكم، بدي اطلب لعبة ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
+      var AK = state.sub.games + ':' + (g._o || 0), AO = acctOn(g, state.sub.games), AM = AO ? acctMode(AK) : 'store', gv = AO ? acctView(g, AM) : g;
+      var text = AO ? acctText(gv, g, AM) : 'السلام عليكم، بدي اطلب لعبة ' + (g.orderAs || g.name) + ' بسعر ' + g.price + ' دينار.';
       var media = g.img ? '<div class="media"><img' + '' + ' src="' + esc(g.img) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async"></div>' : '<div class="ph"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS.games + '</svg></div>';
-      return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-o="' + (g._o || 0) + '" data-p="' + g.price + '" data-gd="' + state.sub.games + ':' + (g._o || 0) + '" tabindex="0" role="button" aria-label="تفاصيل ' + esc(g.name) + '">' + media + '<div class="body">' + shareBtn(g) + '<div style="padding-inline-end:46px"><div class="name ltr-r">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '</div><div class="buy">' + priceHtml(g) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
+      return '<div class="card game' + (g.soldOut ? ' sold' : '') + '" data-o="' + (g._o || 0) + '" data-p="' + g.price + '" data-gd="' + state.sub.games + ':' + (g._o || 0) + '" tabindex="0" role="button" aria-label="تفاصيل ' + esc(g.name) + '">' + media + '<div class="body">' + shareBtn(g) + '<div style="padding-inline-end:46px"><div class="name ltr-r">' + esc(g.name) + '</div>' + (g.sub ? '<div class="muted" style="font-size:15px">' + esc(g.sub) + '</div>' : '') + '</div>' + (AO ? acctChips(AK, false) : '') + '<div class="buy">' + priceHtml(gv) + (g.soldOut ? soldBtn('sm', text) : orderBtn('اطلب', text, 'sm')) + '</div></div></div>';
     }).join('') + '</div>' + reqBox() + '<div class="note muted" style="color:var(--mute)">' + esc(state.note || 'بننسخ طلبك لما تضغط اطلب، وبس الصقه بمحادثة انستغرام.') + '</div>';
   }
 
@@ -1748,6 +1799,7 @@ window.__faz3aMain = function () {
     'استلم منتجك': 'Get your product', 'بعد تأكيد الدفع بنرسل لك المنتج الرقمي مباشرة.': 'Once payment is confirmed, we send you the digital product right away.',
     'كيف بستلم المنتج؟': 'How do I receive my product?', 'كيف بطلب من المتجر؟': 'How do I order from the store?', 'شو طرق الدفع؟': 'What are the payment methods?', 'بتقدر تدفع كليك (CliQ) أو كاش. بنحكيلك على التفاصيل بمحادثة انستغرام لما تأكد طلبك.': 'You can pay via CliQ or cash. We will share the details in the Instagram chat once you confirm your order.', 'كيف بدفع كاش؟ وفي رسوم توصيل؟': 'How does cash payment work? Is there a delivery fee?', 'الدفع كاش بكون مع رسوم توصيل، وبنحكيلك على قيمتها قبل ما تأكد الطلب.': 'Cash payment comes with a delivery fee. We will tell you the amount before you confirm the order.', 'طرق الدفع': 'Payment methods', 'كليك (CliQ) أو كاش. الدفع كاش بكون مع رسوم توصيل، وبنحكيلك قيمتها قبل التأكيد.': 'CliQ or cash. Cash payment comes with a delivery fee, and we will tell you the amount before confirming.',
     'اختار المنتج واضغط اطلب، بننسخ لك رسالة الطلب. افتح محادثة انستغرام والصقها وابعتها.': 'Pick a product and tap order. We copy the order message for you; open an Instagram chat, paste it and send it.',
+    'حساب المتجر': 'Store account', 'حسابك': 'Your account', 'اختار طريقة اللعب': 'Choose how to play', 'بتلعب اللعبة على حساب المتجر. بنسلّمك بيانات الحساب بعد تأكيد الدفع.': 'You play on the store account. We send you the account details after payment is confirmed.', 'بتلعب اللعبة على حسابك الشخصي. بنحكيلك على الخطوات بعد تأكيد الطلب.': 'You play on your own account. We will tell you the steps after the order is confirmed.',
     'كيف بينفعّل اشتراك PlayStation Plus؟': 'How is PlayStation Plus activated?',
     'الاشتراك بينفعّل كحساب رئيسي على جهازك، وبتلعب عليه بحسابك أنت.': 'The subscription is activated as the primary account on your console, and you play on it with your own account.',
     'شو بطاقات PSN اللي عندكم؟': 'Which PSN cards do you have?',
@@ -2170,6 +2222,7 @@ window.__faz3aMain = function () {
       withTag ? field('النوع / المتجر (مثال: PC · Steam)', g.tag, function (v) { g.tag = v; }) : null,
       field('السعر (د.أ)', g.price, function (v) { g.price = v; }, true),
       oldField(g),
+      (list === D.games.ps5 || list === D.games.ps4) ? acctFields(g) : null,
       soldRow(g),
       h('div', { class: 'adacts' }, [
         h('button', { type: 'button', class: 'adbtn', text: g.img ? 'تغيير الصورة' : 'إضافة صورة', onclick: function () { pickImg(function (d) { g.img = d; render(); }); } }),
@@ -2190,8 +2243,40 @@ window.__faz3aMain = function () {
     return card;
   }
   function addBtn(text, fn) { return h('button', { type: 'button', class: 'adbtn pr', text: text, onclick: fn }); }
+  function acctFields(g) {
+    var c = h('input', { type: 'checkbox' }); c.checked = !!g.noAcct;
+    c.addEventListener('change', function () { if (c.checked) g.noAcct = true; else delete g.noAcct; });
+    return h('div', { class: 'adc', style: 'margin:6px 0' }, [
+      h('div', { class: 'adsub', text: 'خيار الحساب (حساب المتجر / حسابك)' }),
+      field('السعر على حسابك (د.أ) — اتركه فاضي لنفس سعر حساب المتجر', g.ownPrice, function (v) { if (v === '' || !(v > 0)) delete g.ownPrice; else g.ownPrice = v; }, true),
+      field('السعر القديم على حسابك (اختياري)', g.ownOld, function (v) { if (v === '' || !(v > 0)) delete g.ownOld; else g.ownOld = v; }, true),
+      h('label', { class: 'adchk' }, [c, h('span', { text: 'بدون خيار الحساب لهذه اللعبة' })])
+    ]);
+  }
+  function acctAdmin() {
+    D.acct = D.acct || {};
+    var a = D.acct, on = h('input', { type: 'checkbox' }); on.checked = a.on !== false;
+    on.addEventListener('change', function () { if (on.checked) delete a.on; else a.on = false; });
+    function tx(label, k, ph, area) {
+      var f = (area ? areaField : field)(label, a[k], function (v) { if (String(v).trim()) a[k] = v; else delete a[k]; });
+      var inp = f.querySelector('input,textarea'); if (inp) inp.placeholder = ph;
+      return f;
+    }
+    return [
+      h('div', { class: 'adh', text: 'خيار الحساب في ألعاب PS5 و PS4' }),
+      h('p', { class: 'adsub', text: 'بيظهر للزبون بكل لعبة PS: يلعب على حساب المتجر أو على حسابه. الخانة الفاضية = النص الافتراضي. سعر "حسابك" بتحطه داخل كل لعبة.' }),
+      h('div', { class: 'adc' }, [
+        h('label', { class: 'adchk' }, [on, h('span', { text: 'تفعيل الخيار' })]),
+        tx('عنوان الخيار', 'title', 'اختار طريقة اللعب'),
+        tx('اسم الخيار الأول', 'store', 'حساب المتجر'),
+        tx('شرح الخيار الأول', 'storeHint', 'بتلعب اللعبة على حساب المتجر...', true),
+        tx('اسم الخيار الثاني', 'own', 'حسابك'),
+        tx('شرح الخيار الثاني', 'ownHint', 'بتلعب اللعبة على حسابك الشخصي...', true)
+      ])
+    ];
+  }
   function gamesTab() {
-    var out = [];
+    var out = acctAdmin();
     ['pc', 'ps5', 'ps4'].forEach(function (k) {
       var list = D.games[k] = D.games[k] || [];
       out.push(h('div', { class: 'adh', text: PLAT[k] + ' (' + list.length + ')' }));
