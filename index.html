@@ -1125,23 +1125,16 @@ window.__faz3aMain = function () {
     }).join('');
   }
 
-  /* ترتيب الأرقام مع الكلمات: كل رقم بيصير معزول، فالكلمة بتجي على يمينه (حسب اتجاه الصفحة) حتى لو الكلمة إنجليزي */
+  /* رقم + كلمة: بيظهر بالموقع بنفس ترتيب كتابتك بالظبط من الشمال لليمين.
+     اكتب الرقم أول: "100 UC" (الكلمة يمين الرقم) | اكتب الكلمة أول: "UC 100" (الكلمة شمال الرقم) */
+  var NW = /^(?:\d[\d.,]*\s*[^\d\s.,]\S*|[^\d\s.,]\S*?\s*\d[\d.,]*)$/;
+  function numWord(t) { return NW.test(String(t || '').trim()); }
+  window.fzNumDir = function (el, t) { var m = numWord(t); if (m) { el.dir = 'ltr'; el.style.textAlign = document.documentElement.dir === 'ltr' ? 'left' : 'right'; } else { el.removeAttribute('dir'); el.style.textAlign = ''; } };
   (function () {
-    var SEL = '.name, .opt-t b, .opt-t small, .gmb h3, .cpn b, .sn b, .sn small, .game .muted', busy = false, raf = 0;
+    var SEL = '.name, .opt-t b, .gmb h3, .cpn b, .sn b', busy = false, raf = 0;
     function fix() {
       if (busy) return; busy = true;
-      document.querySelectorAll(SEL).forEach(function (el) {
-        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, list = [];
-        while ((n = w.nextNode())) if (/\d/.test(n.nodeValue) && !(n.parentNode.nodeName === 'BDI')) list.push(n);
-        list.forEach(function (t) {
-          var parts = t.nodeValue.split(/(\d+(?:[.,:]\d+)*)/), f = document.createDocumentFragment();
-          parts.forEach(function (p, i) {
-            if (!p) return;
-            if (i % 2) { var b = document.createElement('bdi'); b.textContent = p; f.appendChild(b); } else f.appendChild(document.createTextNode(p));
-          });
-          t.parentNode.replaceChild(f, t);
-        });
-      });
+      document.querySelectorAll(SEL).forEach(function (el) { if (!el.children.length) window.fzNumDir(el, el.textContent); });
       busy = false;
     }
     new MutationObserver(function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; fix(); }); }).observe(document.body, { childList: true, subtree: true });
@@ -1992,6 +1985,7 @@ window.__faz3aMain = function () {
   function field(label, val, cb, num) {
     var i = h('input', num ? { type: 'number', inputmode: 'decimal', step: 'any', min: '0' } : { type: 'text', autocomplete: 'off' });
     i.value = val == null ? '' : val;
+    if (!num) { window.fzNumDir(i, i.value); i.addEventListener('input', function () { window.fzNumDir(i, i.value); }); }
     i.addEventListener('input', function () { cb(num ? (i.value === '' ? '' : +i.value) : i.value); });
     return h('div', { class: 'adf' }, [h('label', { text: label }), i]);
   }
